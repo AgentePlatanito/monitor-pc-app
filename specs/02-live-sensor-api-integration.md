@@ -1,6 +1,6 @@
 # 02 — Integración con API de sensores en vivo
 
-**Estado:** Approved
+**Estado:** Done
 **Depende de:** SPEC 01
 **Fecha:** 2026-09-18
 
