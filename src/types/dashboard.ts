@@ -8,6 +8,7 @@ export interface GpuMetrics {
   usagePercent: number; // /gpu-amd/0/load/0 "GPU Core"
   temperatureC: number; // /gpu-amd/0/temperature/0 "GPU Core"
   vramUsedMB: number; // /gpu-amd/0/smalldata/0 "GPU Memory Used"
+  vramTotalMB: number; // /gpu-amd/0/smalldata/2 "GPU Memory Total"
 }
 
 export interface RamMetrics {
@@ -15,10 +16,11 @@ export interface RamMetrics {
   totalGB: number; // usedGB + /ram/data/1 "Memory Available"
 }
 
-export interface StorageNetMetrics {
-  storageTempC: number; // /nvme/1/temperature/0 "Composite Temperature"
-  downloadSpeedKBs: number; // /nic/{67FF63AB-4AB4-464A-BABB-F5E98067CD88}/throughput/8 "Download Speed"
-  uploadSpeedKBs: number; // /nic/{67FF63AB-4AB4-464A-BABB-F5E98067CD88}/throughput/7 "Upload Speed"
+export interface StorageMetrics {
+  driveName: string; // /nvme/1 "Samsung SSD 980 500GB"
+  temperatureC: number; // /nvme/1/temperature/0 "Composite Temperature"
+  readRateKBs: number; // /nvme/1/throughput/54 "Read Rate"
+  writeRateKBs: number; // /nvme/1/throughput/55 "Write Rate"
 }
 
 export interface PowerCoolMetrics {
@@ -32,6 +34,6 @@ export interface DashboardData {
   cpu: CpuMetrics;
   gpu: GpuMetrics;
   ram: RamMetrics;
-  storageNet: StorageNetMetrics;
+  storage: StorageMetrics;
   powerCool: PowerCoolMetrics;
 }

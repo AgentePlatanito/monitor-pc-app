@@ -1,12 +1,15 @@
 import { Lightning, Fan } from '@phosphor-icons/react';
 import type { PowerCoolMetrics } from '../types/dashboard';
 import StatBar from './StatBar';
+import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 
 interface PowerCoolCardProps {
   metrics: PowerCoolMetrics;
 }
 
 function PowerCoolCard({ metrics }: PowerCoolCardProps) {
+  const animatedFanRpm = useAnimatedNumber(metrics.fanRpm);
+
   return (
     <div className="card module-power">
       <div className="header">
@@ -16,14 +19,16 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
       <div className="power-content">
         <StatBar
           label="CPU Pwr"
-          valueDisplay={`${metrics.cpuPowerW.toFixed(1)} W`}
+          value={metrics.cpuPowerW}
+          unit="W"
           percent={metrics.cpuPowerW}
           background="var(--cpu-color)"
           barHeight={6}
         />
         <StatBar
           label="GPU Pwr"
-          valueDisplay={`${metrics.gpuPowerW.toFixed(1)} W`}
+          value={metrics.gpuPowerW}
+          unit="W"
           percent={metrics.gpuPowerW}
           background="var(--gpu-color)"
           barHeight={6}
@@ -35,7 +40,7 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
               {metrics.fanLabel}
             </span>
             <span className="stat-val" style={{ fontWeight: 600, fontSize: '1.1rem' }}>
-              {metrics.fanRpm} <span style={{ fontSize: '0.8rem', fontWeight: 400, opacity: 0.7 }}>RPM</span>
+              {animatedFanRpm.toFixed(0)} <span style={{ fontSize: '0.8rem', fontWeight: 400, opacity: 0.7 }}>RPM</span>
             </span>
           </div>
         </div>

@@ -19,13 +19,15 @@ function CpuCard({ metrics }: CpuCardProps) {
         <div className="stats-container">
           <StatBar
             label="Temperature"
-            valueDisplay={`${metrics.temperatureC.toFixed(1)} °C`}
+            value={metrics.temperatureC}
+            unit="°C"
             percent={metrics.temperatureC}
             background="linear-gradient(90deg, var(--cpu-color), #ffeb3b)"
           />
           <StatBar
             label="Clock Speed"
-            valueDisplay={`${metrics.clockMHz.toFixed(1)} MHz`}
+            value={metrics.clockMHz}
+            unit="MHz"
             percent={80}
             background="var(--cpu-color)"
           />

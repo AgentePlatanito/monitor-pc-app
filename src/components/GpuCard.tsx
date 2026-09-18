@@ -19,14 +19,16 @@ function GpuCard({ metrics }: GpuCardProps) {
         <div className="stats-container">
           <StatBar
             label="Temperature"
-            valueDisplay={`${metrics.temperatureC.toFixed(1)} °C`}
+            value={metrics.temperatureC}
+            unit="°C"
             percent={metrics.temperatureC}
             background="linear-gradient(90deg, var(--gpu-color), #ff2a55)"
           />
           <StatBar
             label="VRAM Used"
-            valueDisplay={`${metrics.vramUsedMB.toFixed(1)} MB`}
-            percent={58}
+            value={metrics.vramUsedMB}
+            unit="MB"
+            percent={(metrics.vramUsedMB / metrics.vramTotalMB) * 100}
             background="var(--gpu-color)"
           />
         </div>
