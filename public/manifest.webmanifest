@@ -1,0 +1,20 @@
+{
+  "name": "Liquid Glass System Monitor",
+  "short_name": "Sys Monitor",
+  "description": "Real-time PC hardware sensor dashboard (CPU/GPU, RAM, storage, power, fans).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#08080a",
+  "theme_color": "#08080a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

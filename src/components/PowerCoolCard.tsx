@@ -36,11 +36,11 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
         <div className="fan-row">
           <Fan className="fan-icon" />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span className="stat-label" style={{ fontSize: '0.7rem' }}>
+            <span className="stat-label" style={{ fontSize: '0.78rem' }}>
               {metrics.fanLabel}
             </span>
-            <span className="stat-val" style={{ fontWeight: 600, fontSize: '1.1rem' }}>
-              {animatedFanRpm.toFixed(0)} <span style={{ fontSize: '0.8rem', fontWeight: 400, opacity: 0.7 }}>RPM</span>
+            <span className="stat-val" style={{ fontWeight: 600, fontSize: '1.25rem' }}>
+              {animatedFanRpm.toFixed(0)} <span style={{ fontSize: '0.88rem', fontWeight: 400, opacity: 0.7 }}>RPM</span>
             </span>
           </div>
         </div>

@@ -5,6 +5,7 @@ import GpuCard from './components/GpuCard';
 import RamCard from './components/RamCard';
 import StorageNetCard from './components/StorageNetCard';
 import PowerCoolCard from './components/PowerCoolCard';
+import FullscreenToggle from './components/FullscreenToggle';
 import { useSensorData } from './hooks/useSensorData';
 
 const SKELETON_MODULES = ['module-cpu', 'module-gpu', 'module-ram', 'module-storage', 'module-power'];
@@ -14,16 +15,20 @@ function App() {
 
   if (status === 'loading' || !data) {
     return (
-      <div className="dashboard">
-        {SKELETON_MODULES.map((moduleClass) => (
-          <div key={moduleClass} className={`card ${moduleClass} skeleton-card`} />
-        ))}
-      </div>
+      <>
+        <FullscreenToggle />
+        <div className="dashboard">
+          {SKELETON_MODULES.map((moduleClass) => (
+            <div key={moduleClass} className={`card ${moduleClass} skeleton-card`} />
+          ))}
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <FullscreenToggle />
       {status === 'disconnected' && (
         <div className="disconnected-badge" role="status">
           <WifiSlash />
