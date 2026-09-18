@@ -1,0 +1,440 @@
+.dashboard {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+  /* Mobile-first: single column, stacked cards */
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.card {
+  /* Enhanced gradient background for higher contrast */
+  background: linear-gradient(135deg, rgba(40, 40, 45, 0.6) 0%, rgba(20, 20, 25, 0.4) 100%);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  /* Increased brightness on borders, stronger on top/left for a 3D bevel effect */
+  border: 1px solid var(--glass-border);
+  border-top-color: rgba(255, 255, 255, 0.25);
+  border-left-color: rgba(255, 255, 255, 0.25);
+  border-radius: 28px; /* Apple squircle-like */
+  padding: 20px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  /* Inset box-shadow to simulate light reflecting off the glass edge */
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
+}
+
+/* Module placements: 1 column on mobile, 2 on tablet, the mockup's 6-column
+   3-3/2-2-2 split from 1000px up */
+@media (min-width: 640px) {
+  .dashboard {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .module-cpu,
+  .module-gpu {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1000px) {
+  .dashboard {
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .card {
+    min-height: 0;
+  }
+
+  .module-cpu {
+    grid-column: span 3;
+    grid-row: 1;
+  }
+  .module-gpu {
+    grid-column: span 3;
+    grid-row: 1;
+  }
+  .module-ram {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+  .module-storage {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+  .module-power {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+}
+
+.top-module-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: auto;
+  position: absolute;
+  top: 20px;
+  left: 20px;
+}
+
+.header svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  opacity: 0.8;
+}
+
+.gauge-container {
+  width: 100%;
+  max-width: 160px;
+  aspect-ratio: 12 / 7; /* Semi-circle, matches viewBox 100x50 */
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 24px; /* Space for absolute header */
+  flex-shrink: 0;
+  container-type: inline-size;
+}
+
+.gauge-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gauge-text {
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  margin-bottom: -10px;
+}
+
+.gauge-value {
+  font-size: 15cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.gauge-label {
+  font-size: 6.5cqw;
+  color: var(--text-secondary);
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.stats-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding-left: 12px;
+  min-width: 0;
+}
+
+.stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+.stat-val {
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: var(--bar-bg);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+/* RAM Module */
+.ram-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  margin-top: 20px;
+  position: relative;
+}
+
+.donut-container {
+  width: 100%;
+  max-width: 160px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: inline-size;
+}
+
+.donut-text {
+  text-align: center;
+  position: absolute;
+}
+
+.donut-val {
+  font-size: 13cqw;
+  font-weight: 700;
+}
+.donut-total {
+  font-size: 7cqw;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Storage & Net Module */
+.minimal-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  flex: 1;
+  margin-top: 28px;
+  padding-bottom: 8px;
+}
+
+.minimal-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.minimal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+
+.minimal-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.minimal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Power & Cooling Module */
+.power-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 1;
+  margin-top: 28px;
+  padding-bottom: 8px;
+}
+
+.fan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fan-icon {
+  animation: spin 1s linear infinite;
+  color: #32ade6; /* Cyan accent */
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+}
+
+/* Compact single-screen layout for phones in landscape (e.g. iPhone 16 Plus,
+   ~932x430 CSS px): reproduces the mockup's 3-3/2-2-2 grid but scaled down
+   and locked to the viewport height so the whole dashboard fits with no
+   scrolling. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .dashboard {
+    height: 100dvh;
+    max-width: 100%;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+    padding: 8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+      calc(8px + env(safe-area-inset-left));
+  }
+
+  .module-cpu {
+    grid-column: span 3;
+    grid-row: 1;
+  }
+  .module-gpu {
+    grid-column: span 3;
+    grid-row: 1;
+  }
+  .module-ram {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+  .module-storage {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+  .module-power {
+    grid-column: span 2;
+    grid-row: 2;
+  }
+
+  .card {
+    min-height: 0;
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+
+  .header {
+    top: 8px;
+    left: 10px;
+    font-size: 0.65rem;
+    gap: 4px;
+  }
+
+  .header svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  .gauge-container {
+    max-width: 88px;
+    margin-top: 12px;
+  }
+
+  .gauge-value {
+    font-size: 13cqw;
+  }
+
+  .gauge-label {
+    font-size: 6cqw;
+  }
+
+  .stats-container {
+    margin-top: 12px;
+    gap: 8px;
+    padding-left: 6px;
+  }
+
+  .stat-header {
+    font-size: 0.6rem;
+  }
+
+  .progress-bar-bg {
+    height: 5px;
+  }
+
+  .ram-content {
+    margin-top: 8px;
+  }
+
+  .donut-container {
+    max-width: 76px;
+  }
+
+  .minimal-list {
+    margin-top: 12px;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+
+  .minimal-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .minimal-icon svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .power-content {
+    margin-top: 12px;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+
+  .fan-row {
+    padding: 6px 10px;
+    margin-top: 2px;
+    gap: 8px;
+  }
+
+  .fan-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
