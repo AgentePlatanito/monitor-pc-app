@@ -13,7 +13,7 @@ import { useSensorData } from './hooks/useSensorData';
 const SKELETON_MODULES = ['module-cpu', 'module-gpu', 'module-ram', 'module-storage', 'module-power'];
 
 function App() {
-  const [refreshRate, setRefreshRate] = useState<number | null>(2000);
+  const [refreshRate, setRefreshRate] = useState<number | null>(1000);
   const { data, status, refresh } = useSensorData(refreshRate);
 
   if (status === 'loading' || !data) {
