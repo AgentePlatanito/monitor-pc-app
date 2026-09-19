@@ -1,20 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DashboardData } from '../types/dashboard';
 import { fetchSensorTree, parseSensorTree } from '../services/sensorApi';
-
-const POLL_INTERVAL_MS = 1000;
 
 export interface SensorDataState {
   data: DashboardData | null;
   status: 'loading' | 'connected' | 'disconnected';
+  refresh: () => void;
 }
 
-export function useSensorData(): SensorDataState {
-  const [state, setState] = useState<SensorDataState>({
+/**
+ * @param intervalMs Polling interval in ms, or `null` for manual mode (no
+ * automatic polling — the caller must invoke `refresh()` to fetch).
+ */
+export function useSensorData(intervalMs: number | null): SensorDataState {
+  const [state, setState] = useState<Omit<SensorDataState, 'refresh'>>({
     data: null,
     status: 'loading',
   });
   const dataRef = useRef<DashboardData | null>(null);
+  const pollRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let cancelled = false;
@@ -33,14 +37,26 @@ export function useSensorData(): SensorDataState {
       }
     }
 
+    pollRef.current = poll;
     poll();
-    const intervalId = setInterval(poll, POLL_INTERVAL_MS);
+
+    if (intervalMs === null) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const intervalId = setInterval(poll, intervalMs);
 
     return () => {
       cancelled = true;
       clearInterval(intervalId);
     };
+  }, [intervalMs]);
+
+  const refresh = useCallback(() => {
+    pollRef.current();
   }, []);
 
-  return state;
+  return { ...state, refresh };
 }

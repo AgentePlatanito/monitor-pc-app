@@ -84,6 +84,7 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
       temperatureC: findSensorValue(tree, '/gpu-amd/0/temperature/0'),
       vramUsedMB: findSensorValue(tree, '/gpu-amd/0/smalldata/0'),
       vramTotalMB: findSensorValue(tree, '/gpu-amd/0/smalldata/2'),
+      fanRpm: findSensorValue(tree, '/gpu-amd/0/fan/0'),
     },
     ram: {
       usedGB: ramUsedGB,

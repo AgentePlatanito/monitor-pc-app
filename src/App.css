@@ -477,12 +477,34 @@
   }
 }
 
+/* Top header bar: spans the full width of the screen, fullscreen toggle on
+   the left, connection status + refresh rate control on the right */
+.app-header {
+  width: 100%;
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(20, 20, 25, 0.55);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* Disconnected indicator */
 .disconnected-badge {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -492,10 +514,8 @@
   font-weight: 600;
   color: #ffb238;
   background: rgba(20, 20, 25, 0.55);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid rgba(255, 178, 56, 0.35);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .disconnected-badge svg {
@@ -505,10 +525,6 @@
 
 /* Fullscreen toggle */
 .fullscreen-toggle {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -517,12 +533,11 @@
   border-radius: 50%;
   color: #e8e8ee;
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   transition: transform 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
 }
 
 .fullscreen-toggle:hover {
@@ -533,4 +548,85 @@
 .fullscreen-toggle svg {
   width: 1.1rem;
   height: 1.1rem;
+}
+
+/* Refresh rate control */
+.refresh-rate-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  color: #e8e8ee;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.refresh-rate-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a8a8b3;
+  white-space: nowrap;
+}
+
+.refresh-rate-options {
+  display: flex;
+  gap: 2px;
+}
+
+.refresh-rate-option {
+  border: none;
+  background: transparent;
+  color: #a8a8b3;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.refresh-rate-option:hover {
+  color: #ffffff;
+}
+
+.refresh-rate-option.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.refresh-rate-manual-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  color: #e8e8ee;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.refresh-rate-manual-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: rotate(90deg);
+}
+
+.refresh-rate-manual-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 10px 14px;
+  }
+
+  .refresh-rate-label {
+    display: none;
+  }
 }

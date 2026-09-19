@@ -9,6 +9,7 @@ export interface GpuMetrics {
   temperatureC: number; // /gpu-amd/0/temperature/0 "GPU Core"
   vramUsedMB: number; // /gpu-amd/0/smalldata/0 "GPU Memory Used"
   vramTotalMB: number; // /gpu-amd/0/smalldata/2 "GPU Memory Total"
+  fanRpm: number; // /gpu-amd/0/fan/0 "GPU Fan"
 }
 
 export interface RamMetrics {
