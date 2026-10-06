@@ -1,5 +1,6 @@
 export interface WeatherData {
   temperatureC: number; // current.temperature_2m
+  apparentTemperatureC: number; // current.apparent_temperature (feels like)
   humidityPercent: number; // current.relative_humidity_2m
   windSpeedKmh: number; // current.wind_speed_10m (km/h, Open-Meteo default)
   precipitationProbabilityPercent: number; // hourly.precipitation_probability[0]

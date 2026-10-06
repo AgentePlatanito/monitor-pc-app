@@ -18,8 +18,8 @@ function GpuCard({ metrics }: GpuCardProps) {
         GPU
       </div>
       <div className="top-module-content">
-        <Gauge value={metrics.usagePercent} max={100} color="var(--gpu-color)" label="USAGE" unit="%" />
-        <div className="stats-container">
+        <Gauge value={metrics.usagePercent} max={100} gradientId="gpuGrad" label="USAGE" unit="%" />
+        <div className="stats-container gauge-stats">
           <StatBar
             label="Temperature"
             value={metrics.temperatureC}

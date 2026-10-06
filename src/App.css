@@ -97,12 +97,17 @@ body,
   }
 }
 
+/* Gauge on top, stats box centered below it. padding-top leaves room for the
+   absolute header. */
 .top-module-content {
   display: flex;
+  flex-direction: column;
   flex: 1;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  padding-top: 30px;
 }
 
 .header {
@@ -116,6 +121,7 @@ body,
   position: absolute;
   top: 20px;
   left: 20px;
+  z-index: 10; /* Stay above module content */
 }
 
 .header svg {
@@ -132,7 +138,6 @@ body,
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  margin-top: 24px; /* Space for absolute header */
   flex-shrink: 0;
   container-type: inline-size;
 }
@@ -169,17 +174,31 @@ body,
   color: var(--text-secondary);
   font-weight: 500;
   margin-top: 4px;
+  letter-spacing: 0.05em;
 }
 
+.gauge-unit {
+  font-size: 0.6em;
+}
+
+/* Dark inset box that groups stat rows */
 .stats-container {
-  flex: 1;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 24px;
-  padding-left: 12px;
+  gap: 14px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
   min-width: 0;
+}
+
+/* Narrower, centered box under a gauge */
+.gauge-stats {
+  width: 82%;
+  margin: 0 auto;
 }
 
 .stat-row {
@@ -218,46 +237,32 @@ body,
 }
 
 /* RAM Module */
-.ram-content {
-  display: flex;
+.ram-stats {
   align-items: center;
   justify-content: center;
-  flex: 1;
-  margin-top: 20px;
-  position: relative;
+  padding: 20px;
 }
 
-.donut-container {
-  width: 100%;
-  max-width: 190px;
-  aspect-ratio: 1 / 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  container-type: inline-size;
-}
-
-.donut-text {
-  text-align: center;
-  position: absolute;
-}
-
-.donut-ring-fill {
-  transition: stroke-dashoffset 0.4s ease;
-}
-
-.donut-val {
-  font-size: 13cqw;
+.ram-available {
+  font-size: 1.4rem;
   font-weight: 700;
+  letter-spacing: 0.05em;
 }
-.donut-total {
-  font-size: 7cqw;
+
+.ram-available-unit {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: normal;
+}
+
+.ram-total {
+  font-size: 0.85rem;
   color: var(--text-secondary);
   margin-top: 2px;
 }
 
-/* Storage & Net Module */
+/* Storage Module */
 .minimal-list {
   display: flex;
   flex-direction: column;
@@ -268,35 +273,35 @@ body,
   padding-bottom: 8px;
 }
 
-.minimal-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* Read | Temperature | Write in one horizontal box */
+.storage-io {
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 16px;
 }
 
-.minimal-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-main);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-}
-
-.minimal-icon svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.minimal-info {
+.storage-io-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
+}
+
+.storage-io-item .stat-label {
+  font-size: 0.8rem;
+}
+
+.storage-io-item .stat-val {
+  font-size: 1.1rem;
+}
+
+.storage-io-center {
+  text-align: center;
+}
+
+.storage-io-right {
+  text-align: right;
 }
 
 /* Power & Cooling Module */
@@ -394,6 +399,36 @@ body,
   text-align: center;
 }
 
+.pomodoro-btn {
+  margin-top: 24px;
+  padding: 10px 22px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 99, 71, 0.25), rgba(220, 20, 60, 0.15));
+  border: 1px solid rgba(255, 99, 71, 0.4);
+  color: #fff;
+  font-family: var(--font-family);
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    0 4px 12px rgba(220, 20, 60, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.pomodoro-btn:hover {
+  background: linear-gradient(135deg, rgba(255, 99, 71, 0.35), rgba(220, 20, 60, 0.25));
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 6px 16px rgba(220, 20, 60, 0.3);
+}
+
 /* Local Weather Module */
 .weather-content {
   display: flex;
@@ -413,14 +448,14 @@ body,
 }
 
 .weather-icon {
-  font-size: 4rem;
+  font-size: 3.5rem;
   color: #ffeb3b;
   margin-bottom: 2px;
   filter: drop-shadow(0 0 20px rgba(255, 235, 59, 0.4));
 }
 
 .weather-temp {
-  font-size: 2.8rem;
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -440,25 +475,20 @@ body,
 .weather-extra-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px 8px;
   width: 100%;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .weather-stat {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 500;
-}
-
-.weather-stat--wide {
-  grid-column: 1 / -1;
-  margin-top: -2px;
 }
 
 .weather-stat-icon {
@@ -478,6 +508,10 @@ body,
   color: #32ade6;
 }
 
+.weather-stat-icon--feels {
+  color: #ff9800;
+}
+
 /* Network Module */
 .net-content {
   display: flex;
@@ -486,6 +520,14 @@ body,
   gap: 16px;
   flex: 1;
   margin-top: 24px;
+}
+
+/* Bottom-row modules line up with the 82% stats boxes of the top row */
+.minimal-list,
+.power-content,
+.net-content {
+  width: 82%;
+  margin-inline: auto;
 }
 
 .net-stat-box {
@@ -733,31 +775,25 @@ body,
     height: 1.3rem;
   }
 
-  .top-module-content {
-    gap: 24px;
-    margin-top: 24px;
-  }
-
   .gauge-container {
-    width: 130px;
-    height: 75px;
+    width: 150px;
+    height: 85px;
     max-width: none;
     aspect-ratio: auto;
     margin-top: 0;
   }
 
   .gauge-value {
-    font-size: 1.8rem;
+    font-size: 1.6rem;
+  }
+
+  .gauge-unit {
+    font-size: 0.9rem;
   }
 
   .gauge-label {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 600;
-  }
-
-  .stats-container {
-    gap: 14px;
-    margin-top: 0;
   }
 
   .stat-header {
@@ -765,19 +801,14 @@ body,
     align-items: center;
   }
 
-  .donut-container {
-    width: 200px;
-    height: 200px;
-    max-width: none;
-    aspect-ratio: auto;
+  /* Tighter spacing so the GPU card (gauge + 2 bars + fan) fits in the
+     ~310px row height; applied to every gauge card to keep them aligned. */
+  .top-module-content {
+    gap: 12px;
+    padding-top: 24px;
   }
 
-  .donut-val {
-    font-size: 2.4rem;
-  }
-
-  .donut-total {
-    font-size: 0.95rem;
-    margin-top: 4px;
+  .gauge-stats {
+    padding-block: 12px;
   }
 }

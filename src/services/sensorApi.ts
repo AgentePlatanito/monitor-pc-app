@@ -76,6 +76,26 @@ const THROUGHPUT_MULTIPLIERS: Record<string, number> = {
 
 const BYTES_PER_MB = THROUGHPUT_MULTIPLIERS.MB;
 
+// Data sensors (disk space, NIC totals) share the throughput unit factor.
+const GIGABYTE_MULTIPLIERS: Record<string, number> = {
+  MB: 1 / THROUGHPUT_UNIT_FACTOR,
+  GB: 1,
+  TB: THROUGHPUT_UNIT_FACTOR,
+};
+
+export function findSensorGigabytes(tree: SensorNode, sensorId: string): number {
+  const node = findSensorNode(tree, sensorId);
+  if (!node) {
+    throw new Error(`SensorId not found in tree: ${sensorId}`);
+  }
+  const match = node.Value.match(/(-?\d+(?:\.\d+)?)\s*([MGT]B)\b/i);
+  const multiplier = match ? GIGABYTE_MULTIPLIERS[match[2].toUpperCase()] : undefined;
+  if (!match || multiplier === undefined) {
+    throw new Error(`SensorId data unit not recognized: ${sensorId} (${node.Value})`);
+  }
+  return parseFloat(match[1]) * multiplier;
+}
+
 export function findSensorBytesPerSecond(tree: SensorNode, sensorId: string): number {
   const node = findSensorNode(tree, sensorId);
   if (!node) {
@@ -104,6 +124,8 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
   const ramAvailableGB = findSensorValue(tree, '/ram/data/1');
   // Literal HardwareId from LHM, with %7B / %7D kept encoded.
   const nicId = import.meta.env.VITE_NETWORK_NIC_ID;
+  const diskTotalGB = findSensorGigabytes(tree, '/nvme/1/data/32');
+  const diskFreeGB = findSensorGigabytes(tree, '/nvme/1/data/31');
 
   return {
     cpu: {
@@ -120,11 +142,14 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
     },
     ram: {
       usedGB: ramUsedGB,
+      availableGB: ramAvailableGB,
       totalGB: ramUsedGB + ramAvailableGB,
     },
     storage: {
       driveName: findHardwareName(tree, '/nvme/1'),
       temperatureC: findSensorValue(tree, '/nvme/1/temperature/0'),
+      usedGB: diskTotalGB - diskFreeGB,
+      totalGB: diskTotalGB,
       readRateMBs: findSensorBytesPerSecond(tree, '/nvme/1/throughput/54') / BYTES_PER_MB,
       writeRateMBs: findSensorBytesPerSecond(tree, '/nvme/1/throughput/55') / BYTES_PER_MB,
     },
@@ -132,7 +157,8 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
       nicName: findHardwareName(tree, nicId),
       downloadMbps: bytesPerSecondToMbps(findSensorBytesPerSecond(tree, `${nicId}/throughput/8`)),
       uploadMbps: bytesPerSecondToMbps(findSensorBytesPerSecond(tree, `${nicId}/throughput/7`)),
-      utilizationPercent: findSensorValue(tree, `${nicId}/load/1`),
+      totalTransferredGB:
+        findSensorGigabytes(tree, `${nicId}/data/3`) + findSensorGigabytes(tree, `${nicId}/data/2`),
     },
     powerCool: {
       cpuPowerW: findSensorValue(tree, '/intelcpu/0/power/0'),

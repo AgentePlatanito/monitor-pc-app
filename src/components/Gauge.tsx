@@ -3,7 +3,7 @@ import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 interface GaugeProps {
   value: number;
   max: number;
-  color: string;
+  gradientId: string; // id of a <linearGradient> defined in GaugeDefs
   label: string;
   unit: string;
 }
@@ -12,7 +12,7 @@ interface GaugeProps {
 // minimum valid radius is 40 (half the chord). Arc length = PI * 40.
 const ARC_LENGTH = Math.PI * 40;
 
-function Gauge({ value, max, color, label, unit }: GaugeProps) {
+function Gauge({ value, max, gradientId, label, unit }: GaugeProps) {
   const ratio = Math.min(Math.max(value / max, 0), 1);
   const dashoffset = ARC_LENGTH * (1 - ratio);
   const animatedValue = useAnimatedNumber(value);
@@ -31,7 +31,8 @@ function Gauge({ value, max, color, label, unit }: GaugeProps) {
           className="gauge-arc-fill"
           d="M 10 45 A 40 40 0 0 1 90 45"
           fill="none"
-          stroke={color}
+          stroke={`url(#${gradientId})`}
+          filter="url(#glow)"
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={ARC_LENGTH}
@@ -41,7 +42,7 @@ function Gauge({ value, max, color, label, unit }: GaugeProps) {
       <div className="gauge-text">
         <div className="gauge-value">
           {animatedValue.toFixed(1)}
-          <span style={{ fontSize: '0.6em' }}>{unit}</span>
+          <span className="gauge-unit">{unit}</span>
         </div>
         <div className="gauge-label">{label}</div>
       </div>

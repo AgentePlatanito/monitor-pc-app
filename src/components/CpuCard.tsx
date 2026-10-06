@@ -15,8 +15,8 @@ function CpuCard({ metrics }: CpuCardProps) {
         CPU
       </div>
       <div className="top-module-content">
-        <Gauge value={metrics.usagePercent} max={100} color="var(--cpu-color)" label="USAGE" unit="%" />
-        <div className="stats-container">
+        <Gauge value={metrics.usagePercent} max={100} gradientId="cpuGrad" label="USAGE" unit="%" />
+        <div className="stats-container gauge-stats">
           <StatBar
             label="Temperature"
             value={metrics.temperatureC}
