@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liquid Glass System Monitor - Ultrawide</title>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --glass-bg: rgba(20, 20, 25, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-highlight: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+            --glass-blur: blur(24px) saturate(150%);
+            
+            --cpu-color: #00ff87;
+            --gpu-color: #00e5ff;
+            --ram-color: #d03dff;
+            --bar-bg: rgba(255, 255, 255, 0.08);
+            
+            --text-main: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.55);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: var(--font-family);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #08080a;
+            background-image: 
+                radial-gradient(circle at 20% 0%, rgba(45, 45, 55, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 100%, rgba(15, 15, 25, 0.8), transparent 50%);
+            padding: 24px;
+        }
+
+        .dashboard {
+            width: 100%;
+            height: 100%;
+            max-width: 1920px;
+            max-height: 720px;
+            display: grid;
+            /* 4 Columnas, 2 Filas */
+            grid-template-columns: 320px 1fr 1fr 320px;
+            grid-template-rows: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(40, 40, 45, 0.6) 0%, rgba(20, 20, 25, 0.4) 100%);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            border-top-color: rgba(255, 255, 255, 0.25);
+            border-left-color: rgba(255, 255, 255, 0.25);
+            border-radius: 28px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            position: absolute;
+            top: 20px;
+            left: 24px;
+        }
+        
+        .header i {
+            font-size: 1.3rem;
+            opacity: 0.8;
+        }
+
+        /* --- Posiciones en la cuadrícula --- */
+        .module-clock { grid-column: 1; grid-row: 1; }
+        .module-weather { grid-column: 1; grid-row: 2; }
+        .module-cpu { grid-column: 2; grid-row: 1; }
+        .module-gpu { grid-column: 3; grid-row: 1; }
+        .module-storage { grid-column: 2; grid-row: 2; }
+        .module-power { grid-column: 3; grid-row: 2; }
+        .module-ram { grid-column: 4; grid-row: 1; }
+        .module-network { grid-column: 4; grid-row: 2; }
+
+        /* --- Estilos del Reloj y Clima --- */
+        .clock-time {
+            font-size: 3.5rem; 
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            margin-bottom: 8px;
+            background: linear-gradient(180deg, #ffffff 0%, #a0a0a5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-variant-numeric: tabular-nums;
+        }
+        .clock-date {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+        
+        .weather-icon {
+            font-size: 4rem; 
+            color: #ffeb3b;
+            margin-bottom: 2px;
+            filter: drop-shadow(0 0 20px rgba(255, 235, 59, 0.4));
+        }
+        .weather-temp {
+            font-size: 2.8rem; 
+            font-weight: 700;
+            line-height: 1;
+        }
+        .weather-extra-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px; 
+            width: 100%;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .weather-stat {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        /* --- Estilos de Componentes --- */
+        .top-module-content {
+            display: flex;
+            height: 100%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .gauge-container {
+            width: 130px;
+            height: 75px; 
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .gauge-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .gauge-text {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            margin-bottom: -10px;
+        }
+
+        .gauge-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .gauge-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .stats-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 14px;
+            padding-left: 12px;
+        }
+
+        .stat-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 500;
+            align-items: center;
+        }
+
+        .stat-label { color: var(--text-secondary); }
+        .stat-val { font-variant-numeric: tabular-nums; font-weight: 600;}
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--bar-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* RAM Module */
+        .ram-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .donut-container {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-text { text-align: center; position: absolute; }
+        .donut-val { font-size: 2.4rem; font-weight: 700; }
+        .donut-total { font-size: 0.95rem; color: var(--text-secondary); margin-top: 4px;}
+
+        /* Storage & Power Modules */
+        .minimal-list, .power-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+            height: 100%;
+            margin-top: 24px;
+        }
+
+        .minimal-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .minimal-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .minimal-info { display: flex; flex-direction: column; gap: 4px; }
+
+        .fan-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(0,0,0,0.25);
+            padding: 12px 18px;
+            border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .fan-icon {
+            animation: spin 1s linear infinite;
+            color: #32ade6;
+            font-size: 1.6rem;
+        }
+
+        /* Network Layout */
+        .net-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 16px;
+            height: 100%;
+            margin-top: 24px;
+        }
+        .net-stat-box {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .net-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .net-val-text {
+            font-size: 1.2rem; 
+            font-weight: 700; 
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        
+        <!-- MODULE: RELOJ Y FECHA -->
+        <div class="card module-clock">
+            <div class="header">
+                <i class="ph ph-clock"></i> Date & Time
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding-top: 20px;">
+                <div class="clock-time" id="clock-time">--:--:--</div>
+                <div class="clock-date" id="clock-date">Loading date...</div>
+            </div>
+        </div>
+
+        <!-- MODULE: CPU -->
+        <div class="card module-cpu">
+            <div class="header">
+                <i class="ph ph-cpu"></i> CPU
+            </div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--cpu-color)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="92.5"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value">15.9<span style="font-size:1.1rem">%</span></div>
+                        <div class="gauge-label">USAGE</div>
+                    </div>
+                </div>
+                <div class="stats-container">
+                    <div class="stat-row">
+                        <div class="stat-header">
+                            <span class="stat-label">Temperature</span>
+                            <span class="stat-val">46.0 °C</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 46%; background: linear-gradient(90deg, var(--cpu-color), #ffeb3b);"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-header">
+                            <span class="stat-label">Clock Speed</span>
+                            <span class="stat-val">4187.1 MHz</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 84%; background: var(--cpu-color);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: GPU -->
+        <div class="card module-gpu">
+            <div class="header">
+                <i class="ph ph-graphics-card"></i> GPU
+            </div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--gpu-color)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="104.5"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value">5.0<span style="font-size:1.1rem">%</span></div>
+                        <div class="gauge-label">USAGE</div>
+                    </div>
+                </div>
+                <div class="stats-container">
+                    <div class="stat-row">
+                        <div class="stat-header">
+                            <span class="stat-label">Temperature</span>
+                            <span class="stat-val">49.0 °C</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 49%; background: linear-gradient(90deg, var(--gpu-color), #ff2a55);"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-header">
+                            <span class="stat-label">VRAM Used</span>
+                            <span class="stat-val">3508.0 MB</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 43%; background: var(--gpu-color);"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row" style="margin-top: 4px;">
+                        <div class="stat-header" style="justify-content: flex-start; gap: 8px;">
+                            <i class="ph ph-fan" style="color: #32ade6; font-size: 1.1rem;"></i>
+                            <span class="stat-label" style="font-size: 0.8rem;">GPU Fan</span>
+                            <span class="stat-val" style="margin-left: auto; font-size: 0.9rem;">0 RPM</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: RAM -->
+        <div class="card module-ram">
+            <div class="header">
+                <i class="ph ph-memory"></i> RAM Memory
+            </div>
+            <div class="ram-content">
+                <div class="donut-container">
+                    <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--bar-bg)" stroke-width="8" />
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--ram-color)" stroke-width="8" stroke-dasharray="251.2" stroke-dashoffset="113.8" stroke-linecap="round"/>
+                    </svg>
+                    <div class="donut-text">
+                        <div class="donut-val">17.4<span style="font-size:1.1rem">GB</span></div>
+                        <div class="donut-total">of 31.8 GB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: CLIMA / TEMPERATURA -->
+        <div class="card module-weather">
+            <div class="header">
+                <i class="ph ph-cloud-sun"></i> Local Weather
+            </div>
+            <div style="display: flex; flex-direction: column; height: 100%; width: 100%; padding-top: 24px;">
+                
+                <!-- NUEVO CONTENEDOR PARA CENTRAR EL SOL Y TEMPERATURA -->
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center;">
+                    <i class="ph-fill ph-sun weather-icon"></i>
+                    <div class="weather-temp">23 °C</div>
+                    <div style="font-size: 1.05rem; color: #fff; margin-top: 4px; font-weight: 500;">Mostly Sunny</div>
+                    <div class="stat-label" style="margin-top: 2px; font-size: 0.9rem;">Comas, Lima</div>
+                </div>
+
+                <!-- CUADRÍCULA INFERIOR DE ESTADÍSTICAS -->
+                <div class="weather-extra-grid">
+                    <div class="weather-stat">
+                        <i class="ph-fill ph-drop" style="color: #00e5ff; font-size: 1.1rem;"></i>
+                        <span>65% Humidity</span>
+                    </div>
+                    <div class="weather-stat">
+                        <i class="ph ph-wind" style="color: #a0a0a5; font-size: 1.1rem;"></i>
+                        <span>14 km/h</span>
+                    </div>
+                    <div class="weather-stat" style="grid-column: 1 / -1; margin-top: -2px;">
+                        <i class="ph-fill ph-cloud-rain" style="color: #32ade6; font-size: 1.1rem;"></i>
+                        <span>10% Chance of rain</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- MODULE: STORAGE -->
+        <div class="card module-storage">
+            <div class="header">
+                <i class="ph ph-hard-drives"></i> SSD Storage
+            </div>
+            <div class="minimal-list">
+                <div class="minimal-item">
+                    <div class="minimal-icon">
+                        <i class="ph ph-thermometer"></i>
+                    </div>
+                    <div class="minimal-info">
+                        <span class="stat-label">Temperature</span>
+                        <span class="stat-val" style="font-size: 1.2rem;">39.0 °C</span>
+                    </div>
+                </div>
+                <div class="minimal-item">
+                    <div class="minimal-icon">
+                        <i class="ph ph-database"></i>
+                    </div>
+                    <div class="minimal-info">
+                        <span class="stat-val" style="font-size: 0.95rem;">R: 145 MB/s</span>
+                        <span class="stat-val" style="font-size: 0.95rem; color: var(--text-secondary);">W: 32 MB/s</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: POWER & COOLING -->
+        <div class="card module-power">
+            <div class="header">
+                <i class="ph ph-lightning"></i> Power & Cooling
+            </div>
+            <div class="power-content">
+                <div class="stat-row">
+                    <div class="stat-header">
+                        <span class="stat-label">CPU Power</span>
+                        <span class="stat-val">44.0 W</span>
+                    </div>
+                    <div class="progress-bar-bg" style="height: 6px;">
+                        <div class="progress-bar-fill" style="width: 44%; background: var(--cpu-color);"></div>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-header">
+                        <span class="stat-label">GPU Power</span>
+                        <span class="stat-val">31.0 W</span>
+                    </div>
+                    <div class="progress-bar-bg" style="height: 6px;">
+                        <div class="progress-bar-fill" style="width: 31%; background: var(--gpu-color);"></div>
+                    </div>
+                </div>
+                <div class="fan-row">
+                    <i class="ph ph-fan fan-icon"></i>
+                    <div style="display: flex; flex-direction: column;">
+                        <span class="stat-label" style="font-size: 0.8rem;">SYS Fan 2</span>
+                        <span class="stat-val" style="font-size: 1.2rem;">1320 <span style="font-size: 0.8rem; font-weight: 400; opacity: 0.7;">RPM</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: NETWORK -->
+        <div class="card module-network">
+            <div class="header">
+                <i class="ph ph-wifi-high"></i> Network Connection
+            </div>
+            <div class="net-content">
+                
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(0,255,135,0.1); color: var(--cpu-color);">
+                        <i class="ph ph-download-simple"></i>
+                    </div>
+                    <div>
+                        <div class="stat-label">Download</div>
+                        <div class="net-val-text">
+                            345.2 <span style="font-size: 0.8rem; color: var(--text-secondary);">Mbps</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(208,61,255,0.1); color: var(--ram-color);">
+                        <i class="ph ph-upload-simple"></i>
+                    </div>
+                    <div>
+                        <div class="stat-label">Upload</div>
+                        <div class="net-val-text">
+                            124.8 <span style="font-size: 0.8rem; color: var(--text-secondary);">Mbps</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(0,229,255,0.1); color: var(--gpu-color);">
+                        <i class="ph ph-activity"></i>
+                    </div>
+                    <div>
+                        <div class="stat-label">Latency (Ping)</div>
+                        <div class="net-val-text">
+                            12 <span style="font-size: 0.8rem; color: var(--text-secondary);">ms</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script del Reloj actualizado a 24 horas y en inglés -->
+    <script>
+        function updateClock() {
+            const now = new Date();
+            
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            let seconds = now.getSeconds();
+            
+            // Formato 24 horas
+            hours = hours < 10 ? '0' + hours : hours;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            seconds = seconds < 10 ? '0' + seconds : seconds;
+            
+            const timeString = `${hours}:${minutes}:${seconds}`;
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            // Cambiado a en-US para que la fecha salga en inglés
+            let dateString = now.toLocaleDateString('en-US', options);
+            
+            document.getElementById('clock-time').textContent = timeString;
+            document.getElementById('clock-date').textContent = dateString;
+        }
+        
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>

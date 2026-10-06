@@ -34,15 +34,11 @@ function GpuCard({ metrics }: GpuCardProps) {
             percent={(metrics.vramUsedMB / metrics.vramTotalMB) * 100}
             background="var(--gpu-color)"
           />
-          <div className="fan-row">
-            <Fan className="fan-icon" />
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="stat-label" style={{ fontSize: '0.78rem' }}>
-                GPU Fan
-              </span>
-              <span className="stat-val" style={{ fontWeight: 600, fontSize: '1.25rem' }}>
-                {animatedFanRpm.toFixed(0)} <span style={{ fontSize: '0.88rem', fontWeight: 400, opacity: 0.7 }}>RPM</span>
-              </span>
+          <div className="stat-row gpu-fan-row">
+            <div className="stat-header gpu-fan-header">
+              <Fan className="gpu-fan-icon" />
+              <span className="stat-label gpu-fan-label">GPU Fan</span>
+              <span className="stat-val gpu-fan-val">{animatedFanRpm.toFixed(0)} RPM</span>
             </div>
           </div>
         </div>

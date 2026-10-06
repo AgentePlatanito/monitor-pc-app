@@ -2,14 +2,14 @@ import { HardDrives, Thermometer, ArrowsDownUp } from '@phosphor-icons/react';
 import type { StorageMetrics } from '../types/dashboard';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 
-interface StorageNetCardProps {
+interface StorageCardProps {
   metrics: StorageMetrics;
 }
 
-function StorageNetCard({ metrics }: StorageNetCardProps) {
+function StorageCard({ metrics }: StorageCardProps) {
   const animatedTemperatureC = useAnimatedNumber(metrics.temperatureC);
-  const animatedReadRateKBs = useAnimatedNumber(metrics.readRateKBs);
-  const animatedWriteRateKBs = useAnimatedNumber(metrics.writeRateKBs);
+  const animatedReadRateMBs = useAnimatedNumber(metrics.readRateMBs);
+  const animatedWriteRateMBs = useAnimatedNumber(metrics.writeRateMBs);
 
   return (
     <div className="card module-storage">
@@ -35,10 +35,10 @@ function StorageNetCard({ metrics }: StorageNetCardProps) {
           </div>
           <div className="minimal-info">
             <span className="stat-val" style={{ fontSize: '0.9rem' }}>
-              ↓ {animatedReadRateKBs.toFixed(1)} KB/s
+              R: {animatedReadRateMBs.toFixed(1)} MB/s
             </span>
             <span className="stat-val" style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              ↑ {animatedWriteRateKBs.toFixed(1)} KB/s
+              W: {animatedWriteRateMBs.toFixed(1)} MB/s
             </span>
           </div>
         </div>
@@ -47,4 +47,4 @@ function StorageNetCard({ metrics }: StorageNetCardProps) {
   );
 }
 
-export default StorageNetCard;
+export default StorageCard;
