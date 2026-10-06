@@ -9,7 +9,7 @@ body,
 
 .dashboard {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1920px;
   margin: auto;
   padding: 16px;
   box-sizing: border-box;
@@ -39,47 +39,60 @@ body,
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
 }
 
-/* Module placements: 1 column on mobile, 2 on tablet, the mockup's 6-column
-   3-3/2-2-2 split from 1000px up */
+/* Module placements: 1 column on mobile, 2 on tablet / small desktop, and
+   the mockup's 4x2 ultrawide grid (optimized for 1920x720) from 1400px up */
 @media (min-width: 640px) {
   .dashboard {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* Gauge + stat bars need the full width at 2 columns */
   .module-cpu,
   .module-gpu {
     grid-column: span 2;
   }
 }
 
-@media (min-width: 1000px) {
+@media (min-width: 1400px) {
   .dashboard {
-    grid-template-columns: repeat(6, 1fr);
-    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 320px 1fr 1fr 320px;
+    grid-template-rows: repeat(2, 1fr);
   }
 
   .card {
     min-height: 0;
   }
 
+  .module-clock {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .module-weather {
+    grid-column: 1;
+    grid-row: 2;
+  }
   .module-cpu {
-    grid-column: span 3;
+    grid-column: 2;
     grid-row: 1;
   }
   .module-gpu {
-    grid-column: span 3;
+    grid-column: 3;
     grid-row: 1;
   }
-  .module-ram {
-    grid-column: span 2;
-    grid-row: 2;
-  }
   .module-storage {
-    grid-column: span 2;
+    grid-column: 2;
     grid-row: 2;
   }
   .module-power {
-    grid-column: span 2;
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .module-ram {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .module-network {
+    grid-column: 4;
     grid-row: 2;
   }
 }
@@ -325,194 +338,183 @@ body,
   flex-shrink: 0;
 }
 
-/* Compact single-screen layout for phones in landscape (e.g. iPhone 16 Plus,
-   ~932x430 CSS px): reproduces the mockup's 3-3/2-2-2 grid but scaled down
-   and locked to the viewport height so the whole dashboard fits with no
-   scrolling. */
-@media (orientation: landscape) and (max-height: 500px) {
-  html,
-  body,
-  #root {
-    height: 100%;
-    overflow: hidden;
-  }
+/* GPU Fan: compact inline row */
+.gpu-fan-row {
+  margin-top: 4px;
+}
 
-  .app-header {
-    flex-shrink: 0;
-    padding: 4px calc(8px + env(safe-area-inset-right)) 4px calc(8px + env(safe-area-inset-left));
-    gap: 8px;
-  }
+.gpu-fan-header {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
 
-  .dashboard {
-    flex: 1;
-    min-height: 0;
-    max-width: 100%;
-    grid-template-columns: repeat(6, 1fr);
-    grid-template-rows: 1fr 1fr;
-    gap: 8px;
-    padding: 8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
-      calc(8px + env(safe-area-inset-left));
-  }
+.gpu-fan-icon {
+  color: #32ade6; /* Cyan accent */
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
 
-  .module-cpu {
-    grid-column: span 3;
-    grid-row: 1;
-  }
-  .module-gpu {
-    grid-column: span 3;
-    grid-row: 1;
-  }
-  .module-ram {
-    grid-column: span 2;
-    grid-row: 2;
-  }
-  .module-storage {
-    grid-column: span 2;
-    grid-row: 2;
-  }
-  .module-power {
-    grid-column: span 2;
-    grid-row: 2;
-  }
+.gpu-fan-label {
+  font-size: 0.8rem;
+}
 
-  .card {
-    min-height: 0;
-    padding: 10px 12px;
-    border-radius: 16px;
-  }
+.gpu-fan-val {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
 
-  .header {
-    top: 8px;
-    left: 10px;
-    font-size: 0.78rem;
-    gap: 4px;
-  }
+/* Date & Time Module */
+.clock-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  padding-top: 20px;
+}
 
-  .header svg {
-    width: 0.95rem;
-    height: 0.95rem;
-  }
+.clock-time {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #a0a0a5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
 
-  .gauge-container {
-    max-width: 118px;
-    margin-top: 12px;
-  }
+.clock-date {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: center;
+}
 
-  .gauge-value {
-    font-size: 15cqw;
-  }
+/* Local Weather Module */
+.weather-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  padding-top: 24px;
+}
 
-  .gauge-label {
-    font-size: 7cqw;
-  }
+.weather-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+}
 
-  .stats-container {
-    margin-top: 12px;
-    gap: 8px;
-    padding-left: 6px;
-  }
+.weather-icon {
+  font-size: 4rem;
+  color: #ffeb3b;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 0 20px rgba(255, 235, 59, 0.4));
+}
 
-  .stat-header {
-    font-size: 0.72rem;
-  }
+.weather-temp {
+  font-size: 2.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
 
-  .progress-bar-bg {
-    height: 5px;
-  }
+.weather-desc {
+  font-size: 1.05rem;
+  color: var(--text-main);
+  margin-top: 4px;
+  font-weight: 500;
+}
 
-  .ram-content {
-    margin-top: 8px;
-  }
+.weather-location {
+  margin-top: 2px;
+  font-size: 0.9rem;
+}
 
-  .donut-container {
-    max-width: 150px;
-  }
+.weather-extra-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
 
-  .donut-val {
-    font-size: 15cqw;
-  }
+.weather-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
 
-  .donut-total {
-    font-size: 8cqw;
-  }
+.weather-stat--wide {
+  grid-column: 1 / -1;
+  margin-top: -2px;
+}
 
-  .minimal-list {
-    margin-top: 12px;
-    gap: 8px;
-    padding-bottom: 0;
-  }
+.weather-stat-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
 
-  .minimal-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-  }
+.weather-stat-icon--humidity {
+  color: #00e5ff;
+}
 
-  .minimal-icon svg {
-    width: 0.95rem;
-    height: 0.95rem;
-  }
+.weather-stat-icon--wind {
+  color: #a0a0a5;
+}
 
-  .power-content {
-    margin-top: 22px;
-    gap: 10px;
-    padding-bottom: 0;
-  }
+.weather-stat-icon--rain {
+  color: #32ade6;
+}
 
-  .fan-row {
-    padding: 6px 10px;
-    margin-top: 2px;
-    gap: 8px;
-  }
+/* Network Module */
+.net-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  flex: 1;
+  margin-top: 24px;
+}
 
-  .fan-icon {
-    width: 1.2rem;
-    height: 1.2rem;
-  }
+.net-stat-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 
-  .fullscreen-toggle {
-    width: 30px;
-    height: 30px;
-  }
+.net-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
 
-  .fullscreen-toggle svg {
-    width: 0.9rem;
-    height: 0.9rem;
-  }
+.net-val-text {
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
-  .refresh-rate-control {
-    padding: 3px 8px;
-    gap: 6px;
-  }
-
-  .refresh-rate-label {
-    display: none;
-  }
-
-  .refresh-rate-option {
-    padding: 3px 7px;
-    font-size: 0.68rem;
-  }
-
-  .refresh-rate-manual-btn {
-    width: 20px;
-    height: 20px;
-  }
-
-  .refresh-rate-manual-btn svg {
-    width: 0.75rem;
-    height: 0.75rem;
-  }
-
-  .disconnected-badge {
-    padding: 4px 10px;
-    font-size: 0.68rem;
-  }
-
-  .disconnected-badge svg {
-    width: 0.85rem;
-    height: 0.85rem;
-  }
+.net-unit {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 /* Loading skeleton */
@@ -549,7 +551,7 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 4px 20px;
   background: rgba(20, 20, 25, 0.55);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -588,8 +590,8 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   color: #e8e8ee;
   background: var(--glass-bg);
@@ -683,10 +685,99 @@ body,
 
 @media (max-width: 640px) {
   .app-header {
-    padding: 10px 14px;
+    padding: 4px 14px;
   }
 
   .refresh-rate-label {
     display: none;
+  }
+}
+
+/* Ultrawide 4x2 layout (optimized for 1920x720): header + grid are locked to
+   the viewport height with no scrolling, and modules use the mockup's fixed
+   sizes. Kept at the end so it overrides the base module styles above. */
+@media (min-width: 1400px) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-header {
+    flex-shrink: 0;
+  }
+
+  /* Capped like the mockup: on taller desktop screens the grid keeps its
+     1920x720 proportions (720px minus the 48px header) and is centered
+     vertically instead of stretching the cards. */
+  .dashboard {
+    flex: 1;
+    min-height: 0;
+    max-height: 672px;
+  }
+
+  .card {
+    min-height: 0;
+    padding: 20px 24px;
+  }
+
+  .header {
+    top: 20px;
+    left: 24px;
+    font-size: 1.1rem;
+  }
+
+  .header svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  .top-module-content {
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .gauge-container {
+    width: 130px;
+    height: 75px;
+    max-width: none;
+    aspect-ratio: auto;
+    margin-top: 0;
+  }
+
+  .gauge-value {
+    font-size: 1.8rem;
+  }
+
+  .gauge-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .stats-container {
+    gap: 14px;
+    margin-top: 0;
+  }
+
+  .stat-header {
+    font-size: 0.9rem;
+    align-items: center;
+  }
+
+  .donut-container {
+    width: 200px;
+    height: 200px;
+    max-width: none;
+    aspect-ratio: auto;
+  }
+
+  .donut-val {
+    font-size: 2.4rem;
+  }
+
+  .donut-total {
+    font-size: 0.95rem;
+    margin-top: 4px;
   }
 }

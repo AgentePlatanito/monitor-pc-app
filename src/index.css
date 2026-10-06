@@ -32,7 +32,7 @@ body {
   font-family: var(--font-family);
   color: var(--text-main);
   min-height: 100vh;
-  width: 100vw;
+  width: 100%;
   background-color: #08080a;
   /* Sleek dark gradient background */
   background-image:

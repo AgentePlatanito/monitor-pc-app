@@ -20,8 +20,15 @@ export interface RamMetrics {
 export interface StorageMetrics {
   driveName: string; // /nvme/1 "Samsung SSD 980 500GB"
   temperatureC: number; // /nvme/1/temperature/0 "Composite Temperature"
-  readRateKBs: number; // /nvme/1/throughput/54 "Read Rate"
-  writeRateKBs: number; // /nvme/1/throughput/55 "Write Rate"
+  readRateMBs: number; // /nvme/1/throughput/54 "Read Rate", normalized to MB/s
+  writeRateMBs: number; // /nvme/1/throughput/55 "Write Rate", normalized to MB/s
+}
+
+export interface NetworkMetrics {
+  nicName: string; // Text of the node whose HardwareId = VITE_NETWORK_NIC_ID, e.g. "Ethernet"
+  downloadMbps: number; // {nic}/throughput/8 "Download Speed", bytes/s × 8 / 1e6
+  uploadMbps: number; // {nic}/throughput/7 "Upload Speed", bytes/s × 8 / 1e6
+  utilizationPercent: number; // {nic}/load/1 "Network Utilization"
 }
 
 export interface PowerCoolMetrics {
@@ -36,5 +43,6 @@ export interface DashboardData {
   gpu: GpuMetrics;
   ram: RamMetrics;
   storage: StorageMetrics;
+  network: NetworkMetrics;
   powerCool: PowerCoolMetrics;
 }
