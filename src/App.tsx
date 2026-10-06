@@ -10,6 +10,7 @@ import StorageCard from './components/StorageCard';
 import PowerCoolCard from './components/PowerCoolCard';
 import NetworkCard from './components/NetworkCard';
 import FullscreenToggle from './components/FullscreenToggle';
+import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
 import { useSensorData } from './hooks/useSensorData';
 import { useWeather } from './hooks/useWeather';
@@ -31,6 +32,7 @@ function App() {
   if (status === 'loading' || !data) {
     return (
       <>
+        <GaugeDefs />
         <header className="app-header">
           <FullscreenToggle />
           <RefreshRateControl value={refreshRate} onChange={setRefreshRate} onManualRefresh={refresh} />
@@ -48,6 +50,7 @@ function App() {
 
   return (
     <>
+      <GaugeDefs />
       <header className="app-header">
         <FullscreenToggle />
         <div className="app-header-right">
