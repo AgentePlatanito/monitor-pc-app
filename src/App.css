@@ -725,6 +725,276 @@ body,
   height: 0.9rem;
 }
 
+/* --- Pomodoro view (static Idle mockup) --- */
+/* `.card.module-pomodoro` so the zero padding beats the ultrawide `.card` padding */
+.card.module-pomodoro {
+  padding: 0; /* Managed by inner content */
+  animation: fadeIn 0.5s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pomodoro-content {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32px 40px;
+}
+
+.pomodoro-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.back-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  padding: 10px 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: var(--font-family);
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateX(-4px);
+}
+
+.phase-badge {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: all 0.5s ease;
+}
+
+.badge-idle {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pomodoro-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.rep-display {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-secondary);
+  margin-bottom: -10px;
+  z-index: 2;
+}
+
+.time-display {
+  font-size: 8rem;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease;
+}
+
+.phase-text {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  margin-top: 10px;
+  transition: opacity 0.3s ease;
+}
+
+.pomodoro-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.glass-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-main);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+.glass-btn:active { transform: scale(0.95); }
+.glass-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+.btn-small { width: 56px; height: 56px; font-size: 1.5rem; color: var(--text-secondary); }
+.btn-small:hover { color: var(--text-main); }
+.btn-large { width: 88px; height: 88px; font-size: 2.5rem; background: rgba(255, 255, 255, 0.1); }
+.btn-large:hover { background: rgba(255, 255, 255, 0.2); }
+
+.pomodoro-settings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 400px;
+  transition: opacity 0.3s ease;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.setting-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.glass-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 1.1rem;
+  text-align: center;
+  font-family: var(--font-family);
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.glass-input:focus {
+  background: rgba(0, 0, 0, 0.5);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Hide number arrows */
+.glass-input::-webkit-outer-spin-button,
+.glass-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.glass-input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+/* Animated orbs */
+.orb-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.6;
+  animation: float 20s infinite ease-in-out alternate;
+  transition: background-color 1.5s ease, width 1.5s ease, height 1.5s ease;
+}
+
+.theme-idle .orb-1 { background: #4f46e5; width: 400px; height: 400px; top: 10%; left: 20%; animation-delay: 0s; }
+.theme-idle .orb-2 { background: #9333ea; width: 300px; height: 300px; bottom: 10%; right: 10%; animation-delay: -5s; }
+/* `float` overrides this transform, as in the mockup (see spec 05 risks) */
+.theme-idle .orb-3 { background: #2563eb; width: 350px; height: 350px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: -10s; }
+
+@keyframes float {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(40px, 40px) scale(1); }
+}
+
+/* --- Pomodoro mode layout --- */
+/* Tablet / small desktop: Pomodoro full width on top, Clock + Weather below */
+@media (min-width: 640px) and (max-width: 1399px) {
+  .card.module-pomodoro {
+    grid-column: span 2;
+  }
+}
+
+/* Below the ultrawide grid the card sizes to content, so keep it tall enough
+   that header, timer, controls and settings are never clipped */
+@media (max-width: 1399px) {
+  .card.module-pomodoro {
+    min-height: 520px;
+  }
+}
+
+/* Keeps "20:00" from overflowing horizontally on phones */
+@media (max-width: 639px) {
+  .time-display {
+    font-size: 5rem;
+  }
+}
+
+/* Ultrawide: Pomodoro spans both rows on the left, Clock + Weather stacked
+   in a 320px column on the right */
+@media (min-width: 1400px) {
+  .dashboard.pomodoro-mode {
+    grid-template-columns: 1fr 320px;
+  }
+
+  .dashboard.pomodoro-mode .module-pomodoro {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .dashboard.pomodoro-mode .module-clock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .dashboard.pomodoro-mode .module-weather {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 @media (max-width: 640px) {
   .app-header {
     padding: 4px 14px;

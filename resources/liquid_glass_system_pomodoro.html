@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liquid Glass System Monitor & Pomodoro</title>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --glass-bg: rgba(20, 20, 25, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-highlight: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+            --glass-blur: blur(24px) saturate(150%);
+            
+            --cpu-color: #00ff87;
+            --gpu-color: #00e5ff;
+            --ram-color: #d03dff;
+            --bar-bg: rgba(255, 255, 255, 0.08);
+            
+            --text-main: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.55);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: var(--font-family);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #08080a;
+            background-image: 
+                radial-gradient(circle at 20% 0%, rgba(45, 45, 55, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 100%, rgba(15, 15, 25, 0.8), transparent 50%);
+            padding: 24px;
+        }
+
+        .dashboard {
+            width: 100%;
+            height: 100%;
+            max-width: 1920px;
+            max-height: 720px;
+            display: grid;
+            grid-template-columns: 320px 1fr 1fr 320px;
+            grid-template-rows: repeat(2, 1fr);
+            gap: 20px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(40, 40, 45, 0.6) 0%, rgba(20, 20, 25, 0.4) 100%);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            border-top-color: rgba(255, 255, 255, 0.25);
+            border-left-color: rgba(255, 255, 255, 0.25);
+            border-radius: 28px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            position: absolute;
+            top: 20px;
+            left: 24px;
+            z-index: 10;
+        }
+        
+        .header i {
+            font-size: 1.3rem;
+            opacity: 0.8;
+        }
+
+        /* --- Default Positions --- */
+        .module-clock { grid-column: 1; grid-row: 1; transition: all 0.5s ease; }
+        .module-weather { grid-column: 1; grid-row: 2; transition: all 0.5s ease; }
+        .module-cpu { grid-column: 2; grid-row: 1; }
+        .module-gpu { grid-column: 3; grid-row: 1; }
+        .module-storage { grid-column: 2; grid-row: 2; }
+        .module-power { grid-column: 3; grid-row: 2; }
+        .module-ram { grid-column: 4; grid-row: 1; }
+        .module-network { grid-column: 4; grid-row: 2; }
+        
+        .module-pomodoro {
+            display: none;
+            padding: 0; /* Managed by inner content */
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- Pomodoro Mode Positions --- */
+        .dashboard.pomodoro-mode {
+            grid-template-columns: 1fr 320px;
+        }
+
+        .dashboard.pomodoro-mode .sys-module {
+            display: none;
+        }
+
+        .dashboard.pomodoro-mode .module-clock {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .dashboard.pomodoro-mode .module-weather {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        .dashboard.pomodoro-mode .module-pomodoro {
+            display: flex;
+            grid-column: 1;
+            grid-row: 1 / span 2;
+        }
+
+        .clock-time {
+            font-size: 3.5rem; 
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            margin-bottom: 8px;
+            background: linear-gradient(180deg, #ffffff 0%, #a0a0a5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .clock-date {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+        
+        .toggle-btn {
+            margin-top: 24px;
+            padding: 10px 22px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(255, 99, 71, 0.25), rgba(220, 20, 60, 0.15));
+            border: 1px solid rgba(255, 99, 71, 0.4);
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 4px 12px rgba(220, 20, 60, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .toggle-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 99, 71, 0.35), rgba(220, 20, 60, 0.25));
+            transform: translateY(-2px);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 6px 16px rgba(220, 20, 60, 0.3);
+        }
+
+        .weather-icon {
+            font-size: 3.5rem; 
+            color: #ffeb3b;
+            margin-bottom: 2px;
+            filter: drop-shadow(0 0 20px rgba(255, 235, 59, 0.4));
+        }
+        .weather-temp {
+            font-size: 2.5rem; 
+            font-weight: 700;
+            line-height: 1;
+        }
+        .weather-extra-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 8px; 
+            width: 100%;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .weather-stat {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* --- System Gauges & Progress Bars --- */
+        .top-module-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            flex: 1;
+            padding-top: 30px;
+        }
+
+        .gauge-container {
+            width: 150px;
+            height: 85px; 
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .gauge-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .gauge-text {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            margin-bottom: -10px;
+        }
+
+        .gauge-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .gauge-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 4px;
+            letter-spacing: 0.05em;
+        }
+
+        .stats-container {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .gauge-stats { width: 82%; margin: 0 auto; }
+        .stat-row { display: flex; flex-direction: column; gap: 6px; }
+        .stat-header { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 500; align-items: center; }
+        .stat-label { color: var(--text-secondary); }
+        .stat-val { font-variant-numeric: tabular-nums; font-weight: 600;}
+        .progress-bar-bg { width: 100%; height: 8px; background: var(--bar-bg); border-radius: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
+        .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+        .minimal-list, .power-content, .net-content { display: flex; flex-direction: column; justify-content: center; gap: 16px; height: 100%; margin-top: 24px; width: 82%; margin-left: auto; margin-right: auto; }
+        .fan-row { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,0.25); padding: 12px 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.05); }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .fan-icon { animation: spin 1s linear infinite; color: #32ade6; font-size: 1.6rem; }
+        .net-stat-box { display: flex; align-items: center; gap: 16px; }
+        .net-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .net-val-text { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .pomodoro-content {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 32px 40px;
+        }
+
+        .pomodoro-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 10px 16px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-family: var(--font-family);
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateX(-4px);
+        }
+
+        .phase-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.5s ease;
+        }
+        
+        .badge-idle { background: rgba(255, 255, 255, 0.1); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.05); }
+        .badge-focus { background: rgba(225, 29, 72, 0.2); color: #fda4af; border: 1px solid rgba(225, 29, 72, 0.3); }
+        .badge-rest { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        .pomodoro-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .rep-display {
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            color: var(--text-secondary);
+            margin-bottom: -10px;
+            z-index: 2;
+        }
+
+        .time-display {
+            font-size: 8rem;
+            font-weight: 200;
+            line-height: 1;
+            letter-spacing: -0.05em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .phase-text {
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            letter-spacing: 0.02em;
+            margin-top: 10px;
+            transition: opacity 0.3s ease;
+        }
+
+        .pomodoro-controls {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .glass-btn:active { transform: scale(0.95); }
+        .glass-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+        .btn-small { width: 56px; height: 56px; font-size: 1.5rem; color: var(--text-secondary); }
+        .btn-small:hover { color: var(--text-main); }
+        .btn-large { width: 88px; height: 88px; font-size: 2.5rem; background: rgba(255, 255, 255, 0.1); }
+        .btn-large:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .pomodoro-settings {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            width: 100%;
+            max-width: 400px;
+            transition: opacity 0.3s ease;
+        }
+
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .setting-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .glass-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 1.1rem;
+            text-align: center;
+            font-family: var(--font-family);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .glass-input:focus {
+            background: rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Hide number arrows */
+        .glass-input::-webkit-outer-spin-button,
+        .glass-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .glass-input[type=number] { -moz-appearance: textfield; }
+
+        /* --- Animated Orbs --- */
+        .orb-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            animation: float 20s infinite ease-in-out alternate;
+            transition: background-color 1.5s ease, width 1.5s ease, height 1.5s ease;
+        }
+
+        /* Colors (Idle) */
+        .theme-idle .orb-1 { background: #4f46e5; width: 400px; height: 400px; top: 10%; left: 20%; animation-delay: 0s; }
+        .theme-idle .orb-2 { background: #9333ea; width: 300px; height: 300px; bottom: 10%; right: 10%; animation-delay: -5s; }
+        .theme-idle .orb-3 { background: #2563eb; width: 350px; height: 350px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: -10s; }
+
+        /* Colors (Focus) */
+        .theme-focus .orb-1 { background: #e11d48; width: 450px; height: 450px; top: 15%; left: 15%; animation-delay: 0s; }
+        .theme-focus .orb-2 { background: #f59e0b; width: 350px; height: 350px; bottom: 15%; right: 25%; animation-delay: -5s; }
+        .theme-focus .orb-3 { background: #be123c; width: 400px; height: 400px; top: 60%; left: 40%; transform: translate(-50%, -50%); animation-delay: -10s; }
+
+        /* Colors (Rest) */
+        .theme-rest .orb-1 { background: #10b981; width: 400px; height: 400px; top: 20%; left: 30%; animation-delay: 0s; }
+        .theme-rest .orb-2 { background: #06b6d4; width: 350px; height: 350px; bottom: 30%; right: 10%; animation-delay: -5s; }
+        .theme-rest .orb-3 { background: #047857; width: 300px; height: 300px; top: 40%; left: 60%; transform: translate(-50%, -50%); animation-delay: -10s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(40px, 40px) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <svg style="width:0;height:0;position:absolute;" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cpuGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00ff87" />
+          <stop offset="100%" stop-color="#a8ff78" />
+        </linearGradient>
+        <linearGradient id="gpuGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00e5ff" />
+          <stop offset="100%" stop-color="#1200ff" />
+        </linearGradient>
+        <linearGradient id="ramGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#d03dff" />
+          <stop offset="100%" stop-color="#ff2a55" />
+        </linearGradient>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="dashboard" id="main-dashboard">
+        
+        <!-- MODULE: POMODORO TIMER (Initially Hidden, Expands in Pomodoro Mode) -->
+        <div class="card module-pomodoro" id="module-pomodoro">
+            <!-- Animated Orbs -->
+            <div id="orb-container" class="orb-container theme-idle">
+                <div class="orb orb-1"></div>
+                <div class="orb orb-2"></div>
+                <div class="orb orb-3"></div>
+            </div>
+
+            <!-- Content -->
+            <div class="pomodoro-content">
+                <div class="pomodoro-header">
+                    <button class="back-btn" id="btn-back-dashboard">
+                        <i class="ph ph-arrow-left"></i>
+                        System Dashboard
+                    </button>
+                    <div id="phase-badge" class="phase-badge badge-idle">Ready</div>
+                </div>
+
+                <div class="pomodoro-center">
+                    <div class="rep-display" id="rep-display">REP 1 / 4</div>
+                    <div class="time-display" id="time-display">20:00</div>
+                    <div class="phase-text" id="phase-text">Let's begin</div>
+                </div>
+
+                <div class="pomodoro-controls">
+                    <button id="btn-reset" class="glass-btn btn-small" title="Reset">
+                        <i class="ph ph-arrow-counter-clockwise"></i>
+                    </button>
+
+                    <button id="btn-play-pause" class="glass-btn btn-large" title="Play/Pause">
+                        <i id="icon-play-pause" class="ph-fill ph-play"></i>
+                    </button>
+
+                    <button id="btn-skip" class="glass-btn btn-small" title="Skip Phase">
+                        <i class="ph ph-skip-forward"></i>
+                    </button>
+                </div>
+
+                <div class="pomodoro-settings" id="settings-panel">
+                    <div class="setting-group">
+                        <label class="setting-label">Focus (min)</label>
+                        <input type="number" id="input-focus" value="20" min="1" max="120" class="glass-input">
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">Rest (min)</label>
+                        <input type="number" id="input-rest" value="5" min="1" max="60" class="glass-input">
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">Reps</label>
+                        <input type="number" id="input-reps" value="4" min="1" max="20" class="glass-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: CLOCK -->
+        <div class="card module-clock">
+            <div class="header">
+                <i class="ph ph-clock"></i> Date & Time
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding-top: 20px;">
+                <div class="clock-time" id="clock-time">--:--:--</div>
+                <div class="clock-date" id="clock-date">Loading date...</div>
+                
+                <button class="toggle-btn" id="btn-enter-pomodoro">
+                    🍅 Pomodoro Timer
+                </button>
+            </div>
+        </div>
+
+        <!-- MODULE: WEATHER -->
+        <div class="card module-weather">
+            <div class="header">
+                <i class="ph ph-cloud-sun"></i> Local Weather
+            </div>
+            <div style="display: flex; flex-direction: column; height: 100%; width: 100%; padding-top: 24px;">
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center;">
+                    <i class="ph-fill ph-sun weather-icon"></i>
+                    <div class="weather-temp">23 °C</div>
+                    <div style="font-size: 1.05rem; color: #fff; margin-top: 4px; font-weight: 500;">Mostly Sunny</div>
+                    <div class="stat-label" style="margin-top: 2px; font-size: 0.9rem;">Comas, Lima</div>
+                </div>
+                <div class="weather-extra-grid">
+                    <div class="weather-stat"><i class="ph-fill ph-drop" style="color: #00e5ff; font-size: 1.1rem;"></i><span>65% Hum</span></div>
+                    <div class="weather-stat"><i class="ph ph-wind" style="color: #a0a0a5; font-size: 1.1rem;"></i><span>14 km/h</span></div>
+                    <div class="weather-stat"><i class="ph-fill ph-cloud-rain" style="color: #32ade6; font-size: 1.1rem;"></i><span>10% Rain</span></div>
+                    <div class="weather-stat"><i class="ph ph-thermometer" style="color: #ff9800; font-size: 1.1rem;"></i><span>Feels 25°C</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: CPU -->
+        <div class="card module-cpu sys-module">
+            <div class="header"><i class="ph ph-cpu"></i> CPU</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#cpuGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="92.5" filter="url(#glow)"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value">15.9<span style="font-size:0.9rem">%</span></div>
+                        <div class="gauge-label">USAGE</div>
+                    </div>
+                </div>
+                <div class="stats-container gauge-stats">
+                    <div class="stat-row">
+                        <div class="stat-header"><span class="stat-label">Temperature</span><span class="stat-val">46.0 °C</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 46%; background: linear-gradient(90deg, var(--cpu-color), #ffeb3b);"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-header"><span class="stat-label">Clock Speed</span><span class="stat-val">4187.1 MHz</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 84%; background: var(--cpu-color);"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: GPU -->
+        <div class="card module-gpu sys-module">
+            <div class="header"><i class="ph ph-graphics-card"></i> GPU</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#gpuGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="104.5" filter="url(#glow)"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value">5.0<span style="font-size:0.9rem">%</span></div>
+                        <div class="gauge-label">USAGE</div>
+                    </div>
+                </div>
+                <div class="stats-container gauge-stats">
+                    <div class="stat-row">
+                        <div class="stat-header"><span class="stat-label">Temperature</span><span class="stat-val">49.0 °C</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 49%; background: linear-gradient(90deg, var(--gpu-color), #ff2a55);"></div></div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-header"><span class="stat-label">VRAM Used</span><span class="stat-val">3508.0 MB</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 43%; background: var(--gpu-color);"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: RAM -->
+        <div class="card module-ram sys-module">
+            <div class="header"><i class="ph ph-memory"></i> RAM</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#ramGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="49.5" filter="url(#glow)"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value">17.4<span style="font-size:0.9rem">GB</span></div>
+                        <div class="gauge-label">CONSUMED</div>
+                    </div>
+                </div>
+                <div class="stats-container gauge-stats" style="justify-content: center; align-items: center; padding: 20px;">
+                    <div style="font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: 0.05em;">6000 <span style="font-size: 0.9rem; color: var(--text-secondary);">MHz</span></div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">Total Capacity: 31.8 GB</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: STORAGE -->
+        <div class="card module-storage sys-module">
+            <div class="header"><i class="ph ph-hard-drives"></i> M.2 NVMe SSD</div>
+            <div class="power-content">
+                <div class="stat-row">
+                    <div class="stat-header"><span class="stat-label">Space Used</span><span class="stat-val">345 GB / 1 TB</span></div>
+                    <div class="progress-bar-bg" style="height: 8px;"><div class="progress-bar-fill" style="width: 34.5%; background: linear-gradient(90deg, #ffffff, #a0a0a5);"></div></div>
+                </div>
+                <div class="stats-container" style="margin-top: 8px; flex-direction: row; justify-content: space-between; padding: 16px;">
+                    <div style="display: flex; flex-direction: column; gap: 4px;"><span class="stat-label" style="font-size: 0.8rem;">Read Speed</span><span class="stat-val" style="font-size: 1.1rem;">145 MB/s</span></div>
+                    <div style="display: flex; flex-direction: column; gap: 4px; text-align: right;"><span class="stat-label" style="font-size: 0.8rem;">Write Speed</span><span class="stat-val" style="font-size: 1.1rem;">32 MB/s</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: POWER -->
+        <div class="card module-power sys-module">
+            <div class="header"><i class="ph ph-lightning"></i> Power & Cooling</div>
+            <div class="power-content">
+                <div class="stat-row">
+                    <div class="stat-header"><span class="stat-label">CPU Power</span><span class="stat-val">44.0 W</span></div>
+                    <div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 44%; background: var(--cpu-color);"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-header"><span class="stat-label">GPU Power</span><span class="stat-val">31.0 W</span></div>
+                    <div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 31%; background: var(--gpu-color);"></div></div>
+                </div>
+                <div class="fan-row">
+                    <i class="ph ph-fan fan-icon"></i>
+                    <div style="display: flex; flex-direction: column;">
+                        <span class="stat-label" style="font-size: 0.8rem;">SYS Fan 2</span>
+                        <span class="stat-val" style="font-size: 1.2rem;">1320 <span style="font-size: 0.8rem; font-weight: 400; opacity: 0.7;">RPM</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: NETWORK -->
+        <div class="card module-network sys-module">
+            <div class="header"><i class="ph ph-wifi-high"></i> Network Connection</div>
+            <div class="net-content">
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(0,255,135,0.1); color: var(--cpu-color);"><i class="ph ph-download-simple"></i></div>
+                    <div><div class="stat-label">Download Rate</div><div class="net-val-text">345.2 <span style="font-size: 0.8rem; color: var(--text-secondary);">Mbps</span></div></div>
+                </div>
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(208,61,255,0.1); color: var(--ram-color);"><i class="ph ph-upload-simple"></i></div>
+                    <div><div class="stat-label">Upload Rate</div><div class="net-val-text">124.8 <span style="font-size: 0.8rem; color: var(--text-secondary);">Mbps</span></div></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- 1. VIEW CONTROLLER --- */
+        const dashboard = document.getElementById('main-dashboard');
+        const btnEnterPomodoro = document.getElementById('btn-enter-pomodoro');
+        const btnBackDashboard = document.getElementById('btn-back-dashboard');
+
+        btnEnterPomodoro.addEventListener('click', () => {
+            dashboard.classList.add('pomodoro-mode');
+        });
+
+        btnBackDashboard.addEventListener('click', () => {
+            dashboard.classList.remove('pomodoro-mode');
+        });
+
+        /* --- 2. LIVE CLOCK --- */
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours().toString().padStart(2, '0');
+            let minutes = now.getMinutes().toString().padStart(2, '0');
+            let seconds = now.getSeconds().toString().padStart(2, '0');
+            const timeString = `${hours}:${minutes}:${seconds}`;
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            let dateString = now.toLocaleDateString('en-US', options);
+            
+            document.getElementById('clock-time').textContent = timeString;
+            document.getElementById('clock-date').textContent = dateString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        /* --- 3. POMODORO LOGIC --- */
+        const timeDisplay = document.getElementById('time-display');
+        const repDisplay = document.getElementById('rep-display');
+        const phaseText = document.getElementById('phase-text');
+        const phaseBadge = document.getElementById('phase-badge');
+        const orbContainer = document.getElementById('orb-container');
+        
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlayPause = document.getElementById('icon-play-pause');
+        const btnReset = document.getElementById('btn-reset');
+        const btnSkip = document.getElementById('btn-skip');
+        
+        const inputFocus = document.getElementById('input-focus');
+        const inputRest = document.getElementById('input-rest');
+        const inputReps = document.getElementById('input-reps');
+        const settingsPanel = document.getElementById('settings-panel');
+
+        // State Variables
+        let focusTime = 20 * 60;
+        let restTime = 5 * 60;
+        let totalReps = 4;
+        let currentRep = 1;
+        let timeRemaining = focusTime;
+        let isRunning = false;
+        let currentPhase = 'idle'; // 'idle', 'focus', 'rest', 'done'
+        let timerInterval = null;
+
+        function updateSettingsFromInputs() {
+            focusTime = (parseInt(inputFocus.value) || 20) * 60;
+            restTime = (parseInt(inputRest.value) || 5) * 60;
+            totalReps = parseInt(inputReps.value) || 4;
+        }
+
+        function resetState() {
+            currentRep = 1;
+            currentPhase = 'idle';
+            timeRemaining = focusTime;
+            isRunning = false;
+            clearInterval(timerInterval);
+            
+            inputFocus.disabled = false;
+            inputRest.disabled = false;
+            inputReps.disabled = false;
+            settingsPanel.style.opacity = '1';
+            settingsPanel.style.pointerEvents = 'auto';
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function updateUI() {
+            timeDisplay.textContent = formatTime(timeRemaining);
+            repDisplay.textContent = `REP ${currentRep} / ${totalReps}`;
+
+            if (isRunning) {
+                iconPlayPause.classList.remove('ph-play');
+                iconPlayPause.classList.add('ph-pause');
+            } else {
+                iconPlayPause.classList.remove('ph-pause');
+                iconPlayPause.classList.add('ph-play');
+            }
+
+            // Phase based UI
+            orbContainer.className = 'orb-container'; 
+            
+            if (currentPhase === 'idle') {
+                orbContainer.classList.add('theme-idle');
+                phaseText.textContent = 'Ready to start';
+                phaseBadge.textContent = 'Standby';
+                phaseBadge.className = 'phase-badge badge-idle';
+                btnSkip.classList.add('disabled');
+            } else if (currentPhase === 'focus') {
+                orbContainer.classList.add('theme-focus');
+                phaseText.textContent = 'Focus time';
+                phaseBadge.textContent = 'Focus';
+                phaseBadge.className = 'phase-badge badge-focus';
+                btnSkip.classList.remove('disabled');
+            } else if (currentPhase === 'rest') {
+                orbContainer.classList.add('theme-rest');
+                phaseText.textContent = 'Take a breather';
+                phaseBadge.textContent = 'Rest';
+                phaseBadge.className = 'phase-badge badge-rest';
+                btnSkip.classList.remove('disabled');
+            } else if (currentPhase === 'done') {
+                orbContainer.classList.add('theme-idle');
+                phaseText.textContent = 'Session Complete!';
+                phaseBadge.textContent = 'Done';
+                phaseBadge.className = 'phase-badge badge-idle';
+                btnSkip.classList.add('disabled');
+            }
+        }
+
+        function switchPhase() {
+            if (currentPhase === 'focus') {
+                if (currentRep >= totalReps) {
+                    currentPhase = 'done';
+                    timeRemaining = 0;
+                    pauseTimer();
+                    updateUI();
+                    return;
+                } else {
+                    currentPhase = 'rest';
+                    timeRemaining = restTime;
+                }
+            } else if (currentPhase === 'rest') {
+                currentPhase = 'focus';
+                currentRep++;
+                timeRemaining = focusTime;
+            } else if (currentPhase === 'idle') {
+                currentPhase = 'focus';
+                timeRemaining = focusTime;
+            }
+            updateUI();
+        }
+
+        function tick() {
+            if (timeRemaining > 0) {
+                timeRemaining--;
+                updateUI();
+            } else {
+                switchPhase();
+            }
+        }
+
+        function startTimer() {
+            if (currentPhase === 'done') resetState();
+            if (currentPhase === 'idle') currentPhase = 'focus';
+            
+            inputFocus.disabled = true;
+            inputRest.disabled = true;
+            inputReps.disabled = true;
+            settingsPanel.style.opacity = '0.5';
+            settingsPanel.style.pointerEvents = 'none';
+
+            isRunning = true;
+            timerInterval = setInterval(tick, 1000);
+            updateUI();
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            updateUI();
+        }
+
+        // Pomodoro Event Listeners
+        btnPlayPause.addEventListener('click', () => {
+            if (isRunning) pauseTimer();
+            else startTimer();
+        });
+
+        btnReset.addEventListener('click', () => {
+            resetState();
+            updateUI();
+        });
+
+        btnSkip.addEventListener('click', () => {
+            if (currentPhase !== 'idle' && currentPhase !== 'done') {
+                switchPhase();
+            }
+        });
+
+        [inputFocus, inputRest, inputReps].forEach(input => {
+            input.addEventListener('change', () => {
+                if (!isRunning && currentPhase === 'idle') {
+                    updateSettingsFromInputs();
+                    timeRemaining = focusTime;
+                    updateUI();
+                }
+            });
+        });
+
+        // Initialize Pomodoro UI
+        updateSettingsFromInputs();
+        resetState();
+        updateUI();
+
+    </script>
+</body>
+</html>

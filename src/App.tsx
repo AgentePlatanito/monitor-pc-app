@@ -9,6 +9,7 @@ import RamCard from './components/RamCard';
 import StorageCard from './components/StorageCard';
 import PowerCoolCard from './components/PowerCoolCard';
 import NetworkCard from './components/NetworkCard';
+import PomodoroCard from './components/PomodoroCard';
 import FullscreenToggle from './components/FullscreenToggle';
 import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
@@ -24,10 +25,30 @@ const SKELETON_MODULES = [
   'module-network',
 ];
 
+type AppView = 'dashboard' | 'pomodoro';
+
 function App() {
+  const [view, setView] = useState<AppView>('dashboard');
   const [refreshRate, setRefreshRate] = useState<number | null>(1000);
-  const { data, status, refresh } = useSensorData(refreshRate);
+  const { data, status, refresh } = useSensorData(refreshRate, view === 'dashboard');
   const weather = useWeather();
+
+  // Rendered regardless of sensor status: polling is paused in this view
+  if (view === 'pomodoro') {
+    return (
+      <>
+        <GaugeDefs />
+        <header className="app-header">
+          <FullscreenToggle />
+        </header>
+        <div className="dashboard pomodoro-mode">
+          <PomodoroCard onBack={() => setView('dashboard')} />
+          <ClockCard onPomodoroClick={() => setView('pomodoro')} />
+          <WeatherCard weather={weather} />
+        </div>
+      </>
+    );
+  }
 
   if (status === 'loading' || !data) {
     return (
@@ -38,7 +59,7 @@ function App() {
           <RefreshRateControl value={refreshRate} onChange={setRefreshRate} onManualRefresh={refresh} />
         </header>
         <div className="dashboard">
-          <ClockCard />
+          <ClockCard onPomodoroClick={() => setView('pomodoro')} />
           <WeatherCard weather={weather} />
           {SKELETON_MODULES.map((moduleClass) => (
             <div key={moduleClass} className={`card ${moduleClass} skeleton-card`} />
@@ -64,7 +85,7 @@ function App() {
         </div>
       </header>
       <div className="dashboard">
-        <ClockCard />
+        <ClockCard onPomodoroClick={() => setView('pomodoro')} />
         <WeatherCard weather={weather} />
         <CpuCard metrics={data.cpu} />
         <GpuCard metrics={data.gpu} />

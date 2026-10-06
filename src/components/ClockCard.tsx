@@ -16,7 +16,11 @@ function formatTime(date: Date): string {
     .join(':');
 }
 
-function ClockCard() {
+interface ClockCardProps {
+  onPomodoroClick: () => void;
+}
+
+function ClockCard({ onPomodoroClick }: ClockCardProps) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -33,8 +37,7 @@ function ClockCard() {
       <div className="clock-content">
         <div className="clock-time">{formatTime(now)}</div>
         <div className="clock-date">{now.toLocaleDateString('en-US', DATE_FORMAT)}</div>
-        {/* Visual only for now; the timer itself belongs to its own spec */}
-        <button type="button" className="pomodoro-btn">
+        <button type="button" className="pomodoro-btn" onClick={onPomodoroClick}>
           🍅 Pomodoro Timer
         </button>
       </div>

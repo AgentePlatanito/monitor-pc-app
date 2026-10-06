@@ -11,8 +11,10 @@ export interface SensorDataState {
 /**
  * @param intervalMs Polling interval in ms, or `null` for manual mode (no
  * automatic polling — the caller must invoke `refresh()` to fetch).
+ * @param enabled When `false`, polling is paused: no fetch or interval runs,
+ * and the last data is discarded so the next fetch starts from `loading`.
  */
-export function useSensorData(intervalMs: number | null): SensorDataState {
+export function useSensorData(intervalMs: number | null, enabled: boolean): SensorDataState {
   const [state, setState] = useState<Omit<SensorDataState, 'refresh'>>({
     data: null,
     status: 'loading',
@@ -20,7 +22,20 @@ export function useSensorData(intervalMs: number | null): SensorDataState {
   const dataRef = useRef<DashboardData | null>(null);
   const pollRef = useRef<() => Promise<void>>(async () => {});
 
+  // Pausing discards the last data so resuming starts from `loading`.
+  // Runs in cleanup (enabled → disabled) rather than in the effect body.
   useEffect(() => {
+    if (!enabled) return;
+    return () => {
+      dataRef.current = null;
+      pollRef.current = async () => {};
+      setState({ data: null, status: 'loading' });
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
     let cancelled = false;
 
     async function poll() {
@@ -52,7 +67,7 @@ export function useSensorData(intervalMs: number | null): SensorDataState {
       cancelled = true;
       clearInterval(intervalId);
     };
-  }, [intervalMs]);
+  }, [intervalMs, enabled]);
 
   const refresh = useCallback(() => {
     pollRef.current();
