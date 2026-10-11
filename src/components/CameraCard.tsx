@@ -6,12 +6,15 @@ import {
   CaretLeft,
   CaretRight,
   CaretUp,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
   SpeakerHigh,
   SpeakerSlash,
 } from '@phosphor-icons/react';
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useCameraPtz } from '../hooks/useCameraPtz';
 import { useCameraStream } from '../hooks/useCameraStream';
+import { useCameraZoom } from '../hooks/useCameraZoom';
 import type { CameraStreamStatus, PtzDirection } from '../types/camera';
 
 interface CameraCardProps {
@@ -45,16 +48,24 @@ const KEY_DIRECTIONS: Partial<Record<string, PtzDirection>> = {
   ArrowRight: 'right',
 };
 
+// Digital zoom keys (spec 10). Numpad keys also report key '+' / '-';
+// event.code covers them regardless of layout.
+const ZOOM_IN_KEYS = new Set(['+', '=']);
+const ZOOM_OUT_KEYS = new Set(['-']);
+
 const TEXT_ENTRY_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 // Live go2rtc feed over WebRTC (useCameraStream). The d-pad drives the camera
 // over ONVIF through the Vite middleware (useCameraPtz): hold to move, release
-// to stop; the center button goes to the camera's Home position. Arrow keys
-// and H do the same from the keyboard. Enabled only while the stream is live.
+// to stop. Auto Center goes to the camera's "default" preset (set from the
+// EZVIZ app) and resets the digital zoom. Zoom is digital (CSS scale on the
+// video, useCameraZoom) and never reaches the camera. Keyboard: arrows move,
+// H centers, +/- zoom. Everything is enabled only while the stream is live.
 function CameraCard({ onBack }: CameraCardProps) {
   const { videoRef, status, hasAudio, resolutionLabel } = useCameraStream();
   const { startMove, stopMove, goHome, error: ptzError, activeDirection } = useCameraPtz();
   const isLive = status === 'live';
+  const { zoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useCameraZoom(isLive);
   const [isHomeKeyDown, setIsHomeKeyDown] = useState(false);
   const keyboardDirectionRef = useRef<PtzDirection | null>(null);
   // Always starts muted (autoplay without a user gesture); not persisted.
@@ -66,6 +77,12 @@ function CameraCard({ onBack }: CameraCardProps) {
     video.muted = !video.muted;
     setIsMuted(video.muted);
   };
+
+  // "Go to center" also shows the full frame again.
+  const goToCenter = useCallback(() => {
+    resetZoom();
+    goHome();
+  }, [resetZoom, goHome]);
 
   // Leaving live (stream dropped) cancels any movement in progress.
   useEffect(() => {
@@ -91,7 +108,13 @@ function CameraCard({ onBack }: CameraCardProps) {
       } else if (event.key === 'h' || event.key === 'H') {
         if (event.repeat) return;
         setIsHomeKeyDown(true);
-        goHome();
+        goToCenter();
+      } else if (ZOOM_IN_KEYS.has(event.key) || event.code === 'NumpadAdd') {
+        event.preventDefault();
+        if (!event.repeat) zoomIn();
+      } else if (ZOOM_OUT_KEYS.has(event.key) || event.code === 'NumpadSubtract') {
+        event.preventDefault();
+        if (!event.repeat) zoomOut();
       }
     }
 
@@ -113,7 +136,7 @@ function CameraCard({ onBack }: CameraCardProps) {
       keyboardDirectionRef.current = null;
       setIsHomeKeyDown(false);
     };
-  }, [isLive, startMove, stopMove, goHome]);
+  }, [isLive, startMove, stopMove, goToCenter, zoomIn, zoomOut]);
 
   const handleDirectionPointerDown = (
     event: PointerEvent<HTMLButtonElement>,
@@ -160,7 +183,15 @@ function CameraCard({ onBack }: CameraCardProps) {
       <div className="camera-layout">
         <div className="video-feed-container">
           {/* Always rendered: useCameraStream attaches to it on mount. */}
-          <video ref={videoRef} className="video-feed" autoPlay muted playsInline />
+          {/* Digital zoom: CSS scale around the center, clipped by the container. */}
+          <video
+            ref={videoRef}
+            className="video-feed"
+            style={{ transform: `scale(${zoom})` }}
+            autoPlay
+            muted
+            playsInline
+          />
           {status !== 'live' && (
             <div className="video-feed-placeholder">
               <CameraSlash className="video-feed-icon" />
@@ -168,6 +199,7 @@ function CameraCard({ onBack }: CameraCardProps) {
             </div>
           )}
           <div className="cam-osd cam-osd-top-left">{osdText}</div>
+          {zoom > 1 && <div className="cam-osd cam-osd-top-right">{zoom}x</div>}
           {status === 'live' && hasAudio && (
             <button
               type="button"
@@ -196,12 +228,41 @@ function CameraCard({ onBack }: CameraCardProps) {
                 title="Auto Center"
                 aria-label="Auto Center"
                 disabled={!isLive}
-                onClick={goHome}
+                onClick={goToCenter}
               >
                 <ArrowsIn />
               </button>
               {renderDirectionButton('right')}
               {renderDirectionButton('down')}
+            </div>
+          </div>
+
+          <div className="ptz-group">
+            <div className="ptz-title">Zoom</div>
+            <div className="zoom-controls">
+              <button
+                type="button"
+                className="glass-btn btn-ptz"
+                title="Zoom out"
+                aria-label="Zoom out"
+                disabled={!isLive || !canZoomOut}
+                onClick={() => isLive && zoomOut()}
+              >
+                <MagnifyingGlassMinus />
+              </button>
+              <div className="zoom-level" aria-live="polite">
+                {zoom}x
+              </div>
+              <button
+                type="button"
+                className="glass-btn btn-ptz"
+                title="Zoom in"
+                aria-label="Zoom in"
+                disabled={!isLive || !canZoomIn}
+                onClick={() => isLive && zoomIn()}
+              >
+                <MagnifyingGlassPlus />
+              </button>
             </div>
           </div>
         </div>

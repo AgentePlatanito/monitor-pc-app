@@ -1129,6 +1129,10 @@ body,
   height: 100%;
   object-fit: contain;
   border-radius: inherit;
+  /* Digital zoom (spec 10): scale() set inline, always around the center;
+     the container's overflow: hidden crops it */
+  transform-origin: center;
+  transition: transform 150ms ease-out;
 }
 
 /* Icon + status text over the (empty) video while not live */
@@ -1210,6 +1214,12 @@ body,
   color: #ff4d6d;
 }
 
+/* Digital zoom level, only shown above 1x */
+.cam-osd-top-right {
+  top: 16px;
+  right: 16px;
+}
+
 .ptz-sidebar {
   width: 240px;
   flex-shrink: 0;
@@ -1286,6 +1296,27 @@ body,
 .d-pad .center:disabled:hover {
   background: rgba(0, 229, 255, 0.1);
   border-color: rgba(0, 229, 255, 0.2);
+}
+
+/* Digital zoom: [-] level [+], same width as the d-pad (3 x 56px + 2 x 8px) */
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.zoom-controls .btn-ptz {
+  width: 56px;
+  height: 56px;
+}
+
+.zoom-level {
+  min-width: 48px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-main);
 }
 
 /* --- Pomodoro & camera mode layout --- */

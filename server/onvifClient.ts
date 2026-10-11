@@ -16,7 +16,7 @@ export interface OnvifConfig {
 export interface OnvifClient {
   continuousMove(pan: number, tilt: number): Promise<void>; // -1..1 each axis
   stop(): Promise<void>;
-  gotoHome(): Promise<void>;
+  gotoPreset(token: string): Promise<void>;
 }
 
 // Short, user-facing message (shown in the viewer OSD). Never contains the password.
@@ -300,21 +300,15 @@ export function createOnvifClient(config: OnvifConfig): OnvifClient {
       );
     },
 
-    async gotoHome() {
-      try {
-        await ptzRequest(
-          'GotoHomePosition',
-          (token) =>
-            `<tptz:GotoHomePosition xmlns:tptz="${NS_PTZ}">` +
-            `<tptz:ProfileToken>${token}</tptz:ProfileToken>` +
-            '</tptz:GotoHomePosition>',
-        );
-      } catch (error) {
-        if (error instanceof OnvifError && error.message === 'Operation not supported') {
-          throw new OnvifError('Home position not supported');
-        }
-        throw error;
-      }
+    async gotoPreset(token) {
+      await ptzRequest(
+        'GotoPreset',
+        (profileToken) =>
+          `<tptz:GotoPreset xmlns:tptz="${NS_PTZ}">` +
+          `<tptz:ProfileToken>${profileToken}</tptz:ProfileToken>` +
+          `<tptz:PresetToken>${escapeXml(token)}</tptz:PresetToken>` +
+          '</tptz:GotoPreset>',
+      );
     },
   };
 }
