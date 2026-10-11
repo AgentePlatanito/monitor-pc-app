@@ -10,6 +10,7 @@ import StorageCard from './components/StorageCard';
 import PowerCoolCard from './components/PowerCoolCard';
 import NetworkCard from './components/NetworkCard';
 import PomodoroCard from './components/PomodoroCard';
+import CameraCard from './components/CameraCard';
 import FullscreenToggle from './components/FullscreenToggle';
 import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
@@ -29,7 +30,7 @@ const SKELETON_MODULES = [
   'module-network',
 ];
 
-type AppView = 'dashboard' | 'pomodoro';
+type AppView = 'dashboard' | 'pomodoro' | 'camera';
 
 function App() {
   // Lives in App (not PomodoroCard) so the timer, sounds and notifications
@@ -94,6 +95,23 @@ function App() {
     );
   }
 
+  // Same as the Pomodoro view: sensor cards unmounted and polling paused
+  if (view === 'camera') {
+    return (
+      <>
+        <GaugeDefs />
+        <header className="app-header">
+          <FullscreenToggle />
+        </header>
+        <div className="dashboard camera-mode">
+          <CameraCard onBack={() => setView('dashboard')} />
+          {clockCard}
+          <WeatherCard weather={weather} />
+        </div>
+      </>
+    );
+  }
+
   if (status === 'loading' || !data) {
     return (
       <>
@@ -136,7 +154,7 @@ function App() {
         <RamCard metrics={data.ram} />
         <StorageCard metrics={data.storage} />
         <PowerCoolCard metrics={data.powerCool} />
-        <NetworkCard metrics={data.network} />
+        <NetworkCard metrics={data.network} onCameraClick={() => setView('camera')} />
       </div>
     </>
   );
