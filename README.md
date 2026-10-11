@@ -107,7 +107,11 @@ El puerto 1984 **no** necesita regla: solo escucha en loopback. El restream RTSP
 
 ### PTZ (ONVIF)
 
-El d-pad del visor mueve la cámara por ONVIF: se mantiene presionada una flecha para girar y se suelta para detener. El botón central ("Auto Center") lleva la cámara a su Home position. Los botones solo se habilitan con el stream en LIVE.
+El d-pad del visor mueve la cámara por ONVIF: se mantiene presionada una flecha para girar y se suelta para detener. Los botones solo se habilitan con el stream en LIVE.
+
+**Auto Center.** El botón central del d-pad (o `H`) lleva la cámara al preset **`default`** de la app de EZVIZ y deja el zoom digital en 1x. El preset se crea y se actualiza solo desde la app; el dashboard no guarda ni modifica posiciones. Como la app guarda el nombre en la nube de EZVIZ, por ONVIF la cámara expone ese preset **sin nombre, con el token `1`**, así que el dashboard hace `GotoPreset` al token `1` (`PTZ_CENTER_PRESET_TOKEN` en `server/ptzPlugin.ts`). Si cambias la posición del `default` en la app, Auto Center usa la nueva sin reiniciar nada. Si el token `1` no existe, aparece el error de la cámara en el visor ("PTZ error: …").
+
+**Zoom digital.** El grupo "Zoom" del sidebar (y las teclas `+`/`-`) amplía el video de 1x a 4x en pasos de 0.5x, siempre hacia el centro de la imagen. Es un recorte del video en el navegador: **no mueve la cámara ni envía nada por ONVIF**. Con zoom mayor a 1x el nivel se muestra arriba a la derecha del visor. No se guarda: vuelve a 1x al salir de la vista o si el stream deja de estar en LIVE.
 
 El control lo hace un middleware de Vite (`server/ptzPlugin.ts`) que habla SOAP con la cámara desde Node, así que existe en `npm run dev` y en `npm run serve`, igual que el proxy de go2rtc. Usa el usuario `admin` y `CAMERA_VERIFICATION_CODE` como contraseña; no hace falta otra credencial.
 
@@ -126,7 +130,11 @@ Si falta `CAMERA_IP` o `CAMERA_VERIFICATION_CODE`, las rutas `/api/ptz/*` respon
 | Tecla | Acción |
 | --- | --- |
 | `←` `→` `↑` `↓` (mantener) | Mover la cámara en esa dirección; al soltar se detiene |
-| `H` | Ir a la Home position |
+| `H` | Ir al preset `default` (y volver el zoom a 1x) |
+| `+` / `=` / `+` del teclado numérico | Zoom digital: acercar |
+| `-` / `-` del teclado numérico | Zoom digital: alejar |
+
+Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el zoom del navegador).
 
 > ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede mover la cámara, igual que puede ver el video. No expongas el puerto de Vite fuera de la red local.
 

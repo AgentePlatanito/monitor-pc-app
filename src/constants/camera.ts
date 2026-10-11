@@ -5,3 +5,6 @@ export const GO2RTC_WEBRTC_PATH = '/go2rtc/api/webrtc'; // Vite proxy route
 export const PTZ_API_BASE = '/api/ptz'; // Vite middleware (server/ptzPlugin.ts)
 export const PTZ_HEARTBEAT_MS = 1000; // move is re-sent while held (server watchdog: 3s)
 export const PTZ_ERROR_DISPLAY_MS = 4000;
+export const CAMERA_ZOOM_MIN = 1; // digital zoom (CSS scale on the <video>)
+export const CAMERA_ZOOM_MAX = 4;
+export const CAMERA_ZOOM_STEP = 0.5;

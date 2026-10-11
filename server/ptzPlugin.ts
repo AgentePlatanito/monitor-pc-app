@@ -1,10 +1,10 @@
-// Vite plugin exposing the camera PTZ over same-origin routes (spec 09).
+// Vite plugin exposing the camera PTZ over same-origin routes (specs 09, 10).
 // Registered for both `vite` (dev) and `vite preview` (what start-all.bat
 // uses). Credentials come from .env via loadEnv and stay in this Node process.
 //
 //   POST /api/ptz/move  { "direction": "up" | "down" | "left" | "right" }
 //   POST /api/ptz/stop
-//   POST /api/ptz/home
+//   POST /api/ptz/home  go to the "default" preset set in the EZVIZ app (token 1)
 //
 // 204 on success, 400 bad direction, 502 { error } camera failure,
 // 503 { error: "PTZ not configured" } when CAMERA_IP / code are missing.
@@ -16,6 +16,9 @@ import { createOnvifClient, OnvifError, type OnvifClient } from './onvifClient.t
 export const PTZ_SPEED = 0.5; // fixed ONVIF velocity (0..1)
 export const PTZ_WATCHDOG_MS = 3000; // automatic Stop without heartbeat
 export const ONVIF_REQUEST_TIMEOUT_MS = 5000;
+// The EZVIZ app's "default" preset. Its name stays in the EZVIZ cloud: over
+// ONVIF the camera only exposes it as an unnamed preset with this token.
+export const PTZ_CENTER_PRESET_TOKEN = '1';
 
 const ONVIF_USERNAME = 'admin';
 const DEFAULT_ONVIF_PORT = 80;
@@ -95,6 +98,23 @@ export function ptzPlugin(env: Record<string, string>): Plugin {
     }, PTZ_WATCHDOG_MS);
   }
 
+  // Before going to the center: drop the watchdog and, if a move was still
+  // running (watchdog armed), stop it first.
+  async function stopActiveMove(ptz: OnvifClient) {
+    const wasMoving = watchdog !== null;
+    clearWatchdog();
+    if (!wasMoving) return;
+    await ptz.stop().catch((error: unknown) => {
+      console.error(`[ptz] stop before center failed: ${errorMessage(error)}`);
+    });
+  }
+
+  // No Home position fallback: the camera accepts GotoHomePosition without moving.
+  async function goToCenter(ptz: OnvifClient) {
+    await stopActiveMove(ptz);
+    await ptz.gotoPreset(PTZ_CENTER_PRESET_TOKEN);
+  }
+
   async function handle(route: string, req: IncomingMessage, res: ServerResponse) {
     if (!client) {
       sendJson(res, 503, { error: 'PTZ not configured' });
@@ -120,7 +140,7 @@ export function ptzPlugin(env: Record<string, string>): Plugin {
           await client.stop();
           break;
         case 'home':
-          await client.gotoHome();
+          await goToCenter(client);
           break;
       }
       sendNoContent(res);
