@@ -1,14 +1,98 @@
-import { ArrowCounterClockwise, ArrowLeft, Play, SkipForward } from '@phosphor-icons/react';
+import { useState, type KeyboardEvent } from 'react';
+import { ArrowCounterClockwise, ArrowLeft, Pause, Play, SkipForward } from '@phosphor-icons/react';
+import { DEFAULT_POMODORO_SETTINGS, POMODORO_SETTING_LIMITS } from '../constants/pomodoro';
+import { formatTime } from '../hooks/usePomodoroTimer';
+import type { PomodoroPhase, PomodoroSettings, PomodoroState } from '../types/pomodoro';
 
 interface PomodoroCardProps {
+  settings: PomodoroSettings;
+  state: PomodoroState;
+  notificationsAvailable: boolean; // false if denied or unsupported
+  onPlayPause: () => void;
+  onReset: () => void;
+  onSkip: () => void;
+  onUpdateSettings: (partial: Partial<PomodoroSettings>) => void;
   onBack: () => void;
 }
 
-// Static Idle-state mockup; the timer logic belongs to its own spec.
-function PomodoroCard({ onBack }: PomodoroCardProps) {
+const PHASE_CONTENT: Record<PomodoroPhase, { theme: string; badgeClass: string; badgeLabel: string; text: string }> = {
+  idle: { theme: 'theme-idle', badgeClass: 'badge-idle', badgeLabel: 'Standby', text: 'Ready to start' },
+  focus: { theme: 'theme-focus', badgeClass: 'badge-focus', badgeLabel: 'Focus', text: 'Focus time' },
+  rest: { theme: 'theme-rest', badgeClass: 'badge-rest', badgeLabel: 'Rest', text: 'Take a breather' },
+  done: { theme: 'theme-idle', badgeClass: 'badge-idle', badgeLabel: 'Done', text: 'Session Complete!' },
+};
+
+const SETTING_FIELDS: { key: keyof PomodoroSettings; id: string; label: string }[] = [
+  { key: 'focusMinutes', id: 'pomodoro-focus', label: 'Focus (min)' },
+  { key: 'restMinutes', id: 'pomodoro-rest', label: 'Rest (min)' },
+  { key: 'totalReps', id: 'pomodoro-reps', label: 'Reps' },
+];
+
+// Empty or non-numeric falls back to the default; anything else is clamped.
+function parseSetting(key: keyof PomodoroSettings, raw: string): number {
+  const parsed = Number(raw.trim());
+  if (raw.trim() === '' || !Number.isFinite(parsed)) return DEFAULT_POMODORO_SETTINGS[key];
+  const { min, max } = POMODORO_SETTING_LIMITS[key];
+  return Math.min(max, Math.max(min, Math.round(parsed)));
+}
+
+interface SettingInputProps {
+  settingKey: keyof PomodoroSettings;
+  id: string;
+  value: number;
+  disabled: boolean;
+  onCommit: (value: number) => void;
+}
+
+// Keeps the typed text locally so the field can be cleared while editing;
+// the value is only committed on blur or Enter, like the mockup's `change`.
+function SettingInput({ settingKey, id, value, disabled, onCommit }: SettingInputProps) {
+  const [draft, setDraft] = useState(String(value));
+  const { min, max } = POMODORO_SETTING_LIMITS[settingKey];
+
+  const commit = () => {
+    const next = parseSetting(settingKey, draft);
+    setDraft(String(next));
+    if (next !== value) onCommit(next);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') event.currentTarget.blur();
+  };
+
+  return (
+    <input
+      id={id}
+      type="number"
+      value={draft}
+      min={min}
+      max={max}
+      disabled={disabled}
+      className="glass-input"
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+function PomodoroCard({
+  settings,
+  state,
+  notificationsAvailable,
+  onPlayPause,
+  onReset,
+  onSkip,
+  onUpdateSettings,
+  onBack,
+}: PomodoroCardProps) {
+  const content = PHASE_CONTENT[state.phase];
+  const settingsLocked = state.phase !== 'idle';
+  const skipDisabled = state.phase === 'idle' || state.phase === 'done';
+
   return (
     <div className="card module-pomodoro">
-      <div className="orb-container theme-idle">
+      <div className={`orb-container ${content.theme}`}>
         <div className="orb orb-1" />
         <div className="orb orb-2" />
         <div className="orb orb-3" />
@@ -20,41 +104,55 @@ function PomodoroCard({ onBack }: PomodoroCardProps) {
             <ArrowLeft />
             System Dashboard
           </button>
-          <div className="phase-badge badge-idle">Standby</div>
+          <div className={`phase-badge ${content.badgeClass}`}>{content.badgeLabel}</div>
         </div>
 
         <div className="pomodoro-center">
-          <div className="rep-display">REP 1 / 4</div>
-          <div className="time-display">20:00</div>
-          <div className="phase-text">Ready to start</div>
+          <div className="rep-display">
+            REP {state.currentRep} / {settings.totalReps}
+          </div>
+          <div className="time-display">{formatTime(state.timeRemainingSeconds)}</div>
+          <div className="phase-text">{content.text}</div>
         </div>
 
         <div className="pomodoro-controls">
-          <button type="button" className="glass-btn btn-small" title="Reset">
+          <button type="button" className="glass-btn btn-small" title="Reset" onClick={onReset}>
             <ArrowCounterClockwise />
           </button>
-          <button type="button" className="glass-btn btn-large" title="Play/Pause">
-            <Play weight="fill" />
+          <button type="button" className="glass-btn btn-large" title="Play/Pause" onClick={onPlayPause}>
+            {state.isRunning ? <Pause weight="fill" /> : <Play weight="fill" />}
           </button>
-          <button type="button" className="glass-btn btn-small disabled" title="Skip Phase" disabled>
+          <button
+            type="button"
+            className={`glass-btn btn-small${skipDisabled ? ' disabled' : ''}`}
+            title="Skip Phase"
+            disabled={skipDisabled}
+            onClick={onSkip}
+          >
             <SkipForward />
           </button>
         </div>
 
-        <div className="pomodoro-settings">
-          <div className="setting-group">
-            <label className="setting-label" htmlFor="pomodoro-focus">Focus (min)</label>
-            <input id="pomodoro-focus" type="number" defaultValue={20} min={1} max={120} className="glass-input" />
-          </div>
-          <div className="setting-group">
-            <label className="setting-label" htmlFor="pomodoro-rest">Rest (min)</label>
-            <input id="pomodoro-rest" type="number" defaultValue={5} min={1} max={60} className="glass-input" />
-          </div>
-          <div className="setting-group">
-            <label className="setting-label" htmlFor="pomodoro-reps">Reps</label>
-            <input id="pomodoro-reps" type="number" defaultValue={4} min={1} max={20} className="glass-input" />
-          </div>
+        <div className={`pomodoro-settings${settingsLocked ? ' is-disabled' : ''}`}>
+          {SETTING_FIELDS.map(({ key, id, label }) => (
+            <div key={key} className="setting-group">
+              <label className="setting-label" htmlFor={id}>
+                {label}
+              </label>
+              {/* Keyed by value so an external change (restore, clamp) resyncs the draft */}
+              <SettingInput
+                key={settings[key]}
+                settingKey={key}
+                id={id}
+                value={settings[key]}
+                disabled={settingsLocked}
+                onCommit={(value) => onUpdateSettings({ [key]: value })}
+              />
+            </div>
+          ))}
         </div>
+
+        {!notificationsAvailable && <p className="pomodoro-notice">Desktop notifications are unavailable.</p>}
       </div>
     </div>
   );

@@ -15,6 +15,10 @@ import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
 import { useSensorData } from './hooks/useSensorData';
 import { useWeather } from './hooks/useWeather';
+import { useDesktopNotifications } from './hooks/useDesktopNotifications';
+import { usePomodoroTimer } from './hooks/usePomodoroTimer';
+
+const NOTIFICATION_TITLE = 'Pomodoro Timer';
 
 const SKELETON_MODULES = [
   'module-cpu',
@@ -28,10 +32,41 @@ const SKELETON_MODULES = [
 type AppView = 'dashboard' | 'pomodoro';
 
 function App() {
-  const [view, setView] = useState<AppView>('dashboard');
+  // Lives in App (not PomodoroCard) so the timer, sounds and notifications
+  // keep running while the sensor dashboard is shown.
+  const { permissionState, notify, requestPermissionIfNeeded } = useDesktopNotifications();
+  const pomodoro = usePomodoroTimer({
+    onPhaseTransition: (event, context) => {
+      if (event === 'focus-end') {
+        notify(NOTIFICATION_TITLE, 'Focus finished, starting Rest', 'rest');
+      } else if (event === 'rest-end') {
+        notify(NOTIFICATION_TITLE, `Rest finished, starting Focus (Rep ${context.currentRep})`, 'focus');
+      } else {
+        notify(NOTIFICATION_TITLE, 'Session complete!', 'done');
+      }
+    },
+  });
+
+  // The view itself is never persisted: it is derived from the restored timer
+  // phase, so an active (running or paused) session reopens the Pomodoro view.
+  // A session that reached 'done' while the tab was closed opens the dashboard.
+  const [view, setView] = useState<AppView>(() =>
+    pomodoro.state.phase === 'focus' || pomodoro.state.phase === 'rest' ? 'pomodoro' : 'dashboard',
+  );
   const [refreshRate, setRefreshRate] = useState<number | null>(1000);
   const { data, status, refresh } = useSensorData(refreshRate, view === 'dashboard');
   const weather = useWeather();
+
+  const handlePlayPause = () => {
+    if (pomodoro.state.isRunning) {
+      pomodoro.pause();
+      return;
+    }
+    requestPermissionIfNeeded();
+    pomodoro.start();
+  };
+
+  const clockCard = <ClockCard onPomodoroClick={() => setView('pomodoro')} pomodoro={pomodoro.state} />;
 
   // Rendered regardless of sensor status: polling is paused in this view
   if (view === 'pomodoro') {
@@ -42,8 +77,17 @@ function App() {
           <FullscreenToggle />
         </header>
         <div className="dashboard pomodoro-mode">
-          <PomodoroCard onBack={() => setView('dashboard')} />
-          <ClockCard onPomodoroClick={() => setView('pomodoro')} />
+          <PomodoroCard
+            settings={pomodoro.settings}
+            state={pomodoro.state}
+            notificationsAvailable={permissionState !== 'denied' && permissionState !== 'unsupported'}
+            onPlayPause={handlePlayPause}
+            onReset={pomodoro.reset}
+            onSkip={pomodoro.skip}
+            onUpdateSettings={pomodoro.updateSettings}
+            onBack={() => setView('dashboard')}
+          />
+          {clockCard}
           <WeatherCard weather={weather} />
         </div>
       </>
@@ -59,7 +103,7 @@ function App() {
           <RefreshRateControl value={refreshRate} onChange={setRefreshRate} onManualRefresh={refresh} />
         </header>
         <div className="dashboard">
-          <ClockCard onPomodoroClick={() => setView('pomodoro')} />
+          {clockCard}
           <WeatherCard weather={weather} />
           {SKELETON_MODULES.map((moduleClass) => (
             <div key={moduleClass} className={`card ${moduleClass} skeleton-card`} />
@@ -85,7 +129,7 @@ function App() {
         </div>
       </header>
       <div className="dashboard">
-        <ClockCard onPomodoroClick={() => setView('pomodoro')} />
+        {clockCard}
         <WeatherCard weather={weather} />
         <CpuCard metrics={data.cpu} />
         <GpuCard metrics={data.gpu} />

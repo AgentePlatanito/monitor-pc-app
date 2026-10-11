@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock } from '@phosphor-icons/react';
+import { formatTime as formatPomodoroTime } from '../hooks/usePomodoroTimer';
+import type { PomodoroState } from '../types/pomodoro';
 
 const TICK_INTERVAL_MS = 1000;
 
@@ -16,11 +18,19 @@ function formatTime(date: Date): string {
     .join(':');
 }
 
-interface ClockCardProps {
-  onPomodoroClick: () => void;
+function pomodoroButtonLabel({ phase, isRunning, timeRemainingSeconds }: PomodoroState): string {
+  if (phase !== 'focus' && phase !== 'rest') return '🍅 Pomodoro Timer';
+  const time = formatPomodoroTime(timeRemainingSeconds);
+  if (!isRunning) return `🍅 Paused ${time}`;
+  return `🍅 ${phase === 'focus' ? 'Focus' : 'Rest'} ${time}`;
 }
 
-function ClockCard({ onPomodoroClick }: ClockCardProps) {
+interface ClockCardProps {
+  onPomodoroClick: () => void;
+  pomodoro: PomodoroState; // drives the button's indicator
+}
+
+function ClockCard({ onPomodoroClick, pomodoro }: ClockCardProps) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -38,7 +48,7 @@ function ClockCard({ onPomodoroClick }: ClockCardProps) {
         <div className="clock-time">{formatTime(now)}</div>
         <div className="clock-date">{now.toLocaleDateString('en-US', DATE_FORMAT)}</div>
         <button type="button" className="pomodoro-btn" onClick={onPomodoroClick}>
-          🍅 Pomodoro Timer
+          {pomodoroButtonLabel(pomodoro)}
         </button>
       </div>
     </div>
