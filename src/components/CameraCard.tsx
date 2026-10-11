@@ -8,15 +8,47 @@ import {
   CaretUp,
   MagnifyingGlassMinus,
   MagnifyingGlassPlus,
+  SpeakerHigh,
+  SpeakerSlash,
 } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { useCameraStream } from '../hooks/useCameraStream';
+import type { CameraStreamStatus } from '../types/camera';
 
 interface CameraCardProps {
   onBack: () => void;
 }
 
-// Static mockup: the feed is a placeholder and the PTZ buttons only have
-// CSS hover/active feedback (no handlers).
+const CAMERA_NAME = import.meta.env.VITE_CAMERA_NAME;
+
+const BADGE_LABELS: Record<CameraStreamStatus, string> = {
+  connecting: 'CONNECTING',
+  live: 'LIVE',
+  offline: 'OFFLINE',
+};
+
+const PLACEHOLDER_TEXT: Record<Exclude<CameraStreamStatus, 'live'>, string> = {
+  connecting: 'Connecting…',
+  offline: 'Camera offline — retrying…',
+};
+
+// Live go2rtc feed over WebRTC (useCameraStream). The PTZ buttons are still
+// visual only: CSS hover/active feedback, no handlers.
 function CameraCard({ onBack }: CameraCardProps) {
+  const { videoRef, status, hasAudio, resolutionLabel } = useCameraStream();
+  // Always starts muted (autoplay without a user gesture); not persisted.
+  const [isMuted, setIsMuted] = useState(true);
+
+  const toggleMute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    setIsMuted(video.muted);
+  };
+
+  const badgeClassName = status === 'live' ? 'badge-live' : `badge-live is-${status}`;
+  const osdText = resolutionLabel ? `${CAMERA_NAME} / ${resolutionLabel}` : CAMERA_NAME;
+
   return (
     <div className="card module-camera">
       <div className="camera-header">
@@ -24,16 +56,34 @@ function CameraCard({ onBack }: CameraCardProps) {
           <ArrowLeft />
           System Dashboard
         </button>
-        <div className="badge-live">
+        <div className={badgeClassName}>
           <div className="recording-dot" />
-          LIVE
+          {BADGE_LABELS[status]}
         </div>
       </div>
 
       <div className="camera-layout">
         <div className="video-feed-container">
-          <CameraSlash className="video-feed-icon" />
-          <div className="cam-osd cam-osd-top-left">CAM-01 [ENTRANCE] / 1080p 30fps</div>
+          {/* Always rendered: useCameraStream attaches to it on mount. */}
+          <video ref={videoRef} className="video-feed" autoPlay muted playsInline />
+          {status !== 'live' && (
+            <div className="video-feed-placeholder">
+              <CameraSlash className="video-feed-icon" />
+              <div className="video-feed-status">{PLACEHOLDER_TEXT[status]}</div>
+            </div>
+          )}
+          <div className="cam-osd cam-osd-top-left">{osdText}</div>
+          {status === 'live' && hasAudio && (
+            <button
+              type="button"
+              className="glass-btn cam-mute-btn"
+              onClick={toggleMute}
+              title={isMuted ? 'Unmute' : 'Mute'}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted ? <SpeakerSlash /> : <SpeakerHigh />}
+            </button>
+          )}
         </div>
 
         <div className="ptz-sidebar">

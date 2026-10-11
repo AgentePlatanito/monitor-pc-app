@@ -48,6 +48,62 @@ En el directorio del proyecto, puedes ejecutar:
 *   `npm run build`: Construye la aplicación para producción en la carpeta `dist`.
 *   `npm run preview`: Previsualiza la construcción de producción localmente.
 *   `npm run lint`: Ejecuta ESLint para buscar problemas en el código.
+*   `npm run camera`: Arranca go2rtc para la cámara de seguridad (ver más abajo).
+
+## 📹 Security camera (go2rtc)
+
+La vista de cámara reproduce en vivo una cámara EZVIZ por WebRTC. El navegador no habla RTSP, así que [go2rtc](https://github.com/AlexxIT/go2rtc) corre en la **misma PC** que la app y LibreHardwareMonitor, y convierte el RTSP de la cámara a WebRTC sin transcodificar el video.
+
+### 1. Binarios en `bin/`
+
+La carpeta `bin/` está en `.gitignore`: los binarios se descargan a mano.
+
+*   **go2rtc:** descarga `go2rtc_win64.zip` (Windows amd64) desde las [releases de go2rtc](https://github.com/AlexxIT/go2rtc/releases) y copia `go2rtc.exe` a `bin/go2rtc.exe`.
+*   **ffmpeg** (opcional, para el audio): descarga un build de Windows (por ejemplo, de [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)) y copia `ffmpeg.exe` a `bin/ffmpeg.exe`. Sin ffmpeg el video funciona igual, pero sin sonido y sin botón de mute.
+
+### 2. Variables en `.env`
+
+Completa en `.env` (a partir de `.env.example`) las 2 variables de la cámara. Son solo del lado servidor: no llevan prefijo `VITE_` y nunca llegan al bundle.
+
+```env
+CAMERA_IP=192.168.x.x
+CAMERA_VERIFICATION_CODE=ABCDEF
+```
+
+`CAMERA_VERIFICATION_CODE` es el código de verificación de 6 letras de la etiqueta de la cámara (también es la contraseña RTSP del usuario `admin`).
+
+`VITE_CAMERA_NAME` (opcional) es el nombre que muestra el OSD del visor.
+
+`go2rtc.yaml` se commitea sin credenciales: usa `${CAMERA_IP}` y `${CAMERA_VERIFICATION_CODE}`, que go2rtc toma del entorno.
+
+### 3. Arrancar y verificar
+
+```bash
+npm run camera
+```
+
+El script valida `.env` y los binarios, y lanza go2rtc. Para verificar, abre `http://localhost:1984` **desde la misma PC** (la API de go2rtc solo escucha en `127.0.0.1`): el stream `ezviz` debe aparecer en la lista y reproducirse.
+
+`scripts/start-all.bat` arranca go2rtc oculto junto con el dashboard, y `scripts/stop-all.bat` lo detiene (puerto 1984).
+
+La app llega a go2rtc a través del proxy de Vite (`/go2rtc/api/webrtc`), que existe en `npm run dev` y en `npm run serve`. Si `dist/` se sirve con otro servidor estático, la cámara queda siempre en `offline`.
+
+### Requisitos de la cámara
+
+*   **RTSP habilitado** (en la app EZVIZ: Configuración → LAN Live View / RTSP).
+*   **Cifrado de imagen desactivado** ("Image Encryption" / "Video Encryption"). Con el cifrado activo, el RTSP no entrega video.
+*   **Códec H.264.** WebRTC no decodifica H.265 en la mayoría de los navegadores.
+
+### Firewall de Windows
+
+Para que otros dispositivos de la LAN reciban el video, abre el puerto WebRTC **8555 (TCP y UDP), solo en el perfil privado**. Desde PowerShell como administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName "go2rtc WebRTC (TCP)" -Direction Inbound -Protocol TCP -LocalPort 8555 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "go2rtc WebRTC (UDP)" -Direction Inbound -Protocol UDP -LocalPort 8555 -Action Allow -Profile Private
+```
+
+El puerto 1984 **no** necesita regla: solo escucha en loopback. El restream RTSP de go2rtc (8554) también escucha solo en loopback (lo usa ffmpeg para el audio).
 
 ## 🎨 Estructura del Diseño (Módulos)
 

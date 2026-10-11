@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_WEATHER_LAT: string;
   readonly VITE_WEATHER_LON: string;
   readonly VITE_WEATHER_LOCATION_NAME: string;
+  readonly VITE_CAMERA_NAME: string;
 }
 
 interface ImportMeta {
