@@ -1198,6 +1198,18 @@ body,
   left: 16px;
 }
 
+/* Bottom-right, so it never covers the mute button (bottom-left) */
+.cam-osd-bottom-right {
+  right: 16px;
+  bottom: 16px;
+  max-width: calc(100% - 92px);
+  text-align: right;
+}
+
+.cam-osd-error {
+  color: #ff4d6d;
+}
+
 .ptz-sidebar {
   width: 240px;
   flex-shrink: 0;
@@ -1238,9 +1250,15 @@ body,
   height: 100%;
   font-size: 1.4rem;
   border-radius: 16px;
+  touch-action: none; /* hold-to-move: no scroll/zoom gestures on touch */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.btn-ptz:active {
+/* .is-pressed: same look as :active when driven from the keyboard */
+.btn-ptz:active:not(:disabled),
+.btn-ptz.is-pressed {
   background: rgba(0, 229, 255, 0.3);
   border-color: rgba(0, 229, 255, 0.5);
   transform: scale(0.92);
@@ -1253,15 +1271,21 @@ body,
 .d-pad .right { grid-column: 3; grid-row: 2; }
 .d-pad .down { grid-column: 2; grid-row: 3; }
 
-.zoom-controls {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
+/* Disabled outside LIVE: no hover/active feedback */
+.btn-ptz:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
 }
 
-.zoom-controls .btn-ptz {
-  width: 56px;
-  height: 56px;
+.btn-ptz:disabled:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.d-pad .center:disabled:hover {
+  background: rgba(0, 229, 255, 0.1);
+  border-color: rgba(0, 229, 255, 0.2);
 }
 
 /* --- Pomodoro & camera mode layout --- */
