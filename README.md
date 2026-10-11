@@ -105,6 +105,31 @@ New-NetFirewallRule -DisplayName "go2rtc WebRTC (UDP)" -Direction Inbound -Proto
 
 El puerto 1984 **no** necesita regla: solo escucha en loopback. El restream RTSP de go2rtc (8554) también escucha solo en loopback (lo usa ffmpeg para el audio).
 
+### PTZ (ONVIF)
+
+El d-pad del visor mueve la cámara por ONVIF: se mantiene presionada una flecha para girar y se suelta para detener. El botón central ("Auto Center") lleva la cámara a su Home position. Los botones solo se habilitan con el stream en LIVE.
+
+El control lo hace un middleware de Vite (`server/ptzPlugin.ts`) que habla SOAP con la cámara desde Node, así que existe en `npm run dev` y en `npm run serve`, igual que el proxy de go2rtc. Usa el usuario `admin` y `CAMERA_VERIFICATION_CODE` como contraseña; no hace falta otra credencial.
+
+1.  **Activar ONVIF** en la app EZVIZ (Configuración → LAN Live View / ONVIF). Algunos modelos piden definir ahí la contraseña ONVIF: usa el mismo código de verificación.
+2.  **Verificar con [ONVIF Device Manager](https://sourceforge.net/projects/onvifdm/)** desde la PC: la cámara debe aparecer, aceptar `admin` + código de verificación y responder al control PTZ. Ahí también se ve el puerto ONVIF de la cámara.
+3.  **Configurar el puerto** en `.env` si no es el 80 (también es solo del lado servidor):
+
+    ```env
+    CAMERA_ONVIF_PORT=80
+    ```
+
+Si falta `CAMERA_IP` o `CAMERA_VERIFICATION_CODE`, las rutas `/api/ptz/*` responden 503 y Vite arranca igual. Los errores (puerto incorrecto, autenticación, Home position no soportada) se muestran unos segundos abajo a la derecha del visor como `PTZ error: …` y se loguean en la terminal de Vite con el prefijo `[ptz]`. Como red de seguridad, si la cámara deja de recibir comandos de movimiento durante 3 s (pestaña cerrada, red caída), el servidor la detiene solo.
+
+**Atajos de teclado** (con la vista de cámara abierta y en LIVE):
+
+| Tecla | Acción |
+| --- | --- |
+| `←` `→` `↑` `↓` (mantener) | Mover la cámara en esa dirección; al soltar se detiene |
+| `H` | Ir a la Home position |
+
+> ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede mover la cámara, igual que puede ver el video. No expongas el puerto de Vite fuera de la red local.
+
 ## 🎨 Estructura del Diseño (Módulos)
 
 El dashboard está dividido en 5 módulos principales:
