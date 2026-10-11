@@ -13,6 +13,9 @@ dist-ssr
 *.local
 .env
 
+# External binaries (go2rtc, ffmpeg), downloaded manually
+bin/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

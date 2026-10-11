@@ -1,0 +1,30 @@
+# go2rtc config for the security camera view (spec 08).
+# No credentials here: ${...} values are expanded by go2rtc from the
+# environment, which scripts/start-go2rtc.mjs loads from .env.
+
+# API only on loopback: config, stream list and the expanded RTSP URL are
+# not reachable from the LAN. The app reaches /api/webrtc via the Vite proxy.
+api:
+  listen: "127.0.0.1:1984"
+
+# RTSP restream only on loopback: the ffmpeg audio source below reads the
+# stream back from it, but the camera is not exposed on the LAN without its
+# verification code.
+rtsp:
+  listen: "127.0.0.1:8554"
+
+# WebRTC media port, open to the LAN (the remote browser needs it).
+webrtc:
+  listen: ":8555"
+
+# Single quotes: the expanded value is a Windows path, and backslashes inside
+# double quotes are YAML escapes (go2rtc would drop the whole config).
+ffmpeg:
+  bin: '${GO2RTC_FFMPEG_BIN}'
+
+streams:
+  ezviz:
+    # Main stream, video passed through without transcoding.
+    - rtsp://admin:${CAMERA_VERIFICATION_CODE}@${CAMERA_IP}:554/h264
+    # Audio only, transcoded to Opus for WebRTC.
+    - ffmpeg:ezviz#audio=opus

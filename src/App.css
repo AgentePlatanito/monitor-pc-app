@@ -1121,6 +1121,69 @@ body,
   color: rgba(255, 255, 255, 0.2);
 }
 
+/* Absolute so the stream's intrinsic size never resizes the container */
+.video-feed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+/* Icon + status text over the (empty) video while not live */
+.video-feed-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.video-feed-status {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Badge variants: steady amber dot while connecting, grey when offline */
+.badge-live.is-connecting {
+  background: rgba(255, 176, 32, 0.12);
+  border-color: rgba(255, 176, 32, 0.3);
+  color: #ffb020;
+}
+
+.badge-live.is-connecting .recording-dot {
+  background: #ffb020;
+  animation: none;
+}
+
+.badge-live.is-offline {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.badge-live.is-offline .recording-dot {
+  background: rgba(255, 255, 255, 0.4);
+  animation: none;
+}
+
+/* Glass mute button, bottom-left of the feed, above the scanlines */
+.cam-mute-btn {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
+}
+
 .cam-osd {
   position: absolute;
   font-family: 'Courier New', Courier, monospace;
