@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { WifiHigh, DownloadSimple, UploadSimple, VideoCamera } from '@phosphor-icons/react';
+import { WifiHigh, DownloadSimple, UploadSimple } from '@phosphor-icons/react';
 import type { NetworkMetrics } from '../types/dashboard';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 
@@ -32,10 +32,9 @@ function NetStatBox({ icon, iconBackground, iconColor, label, value, unit }: Net
 
 interface NetworkCardProps {
   metrics: NetworkMetrics;
-  onCameraClick: () => void;
 }
 
-function NetworkCard({ metrics, onCameraClick }: NetworkCardProps) {
+function NetworkCard({ metrics }: NetworkCardProps) {
   return (
     <div className="card module-network">
       <div className="header">
@@ -59,10 +58,6 @@ function NetworkCard({ metrics, onCameraClick }: NetworkCardProps) {
           value={metrics.uploadMbps}
           unit="Mbps"
         />
-        <button type="button" className="toggle-btn btn-camera" onClick={onCameraClick}>
-          <VideoCamera />
-          View Camera
-        </button>
       </div>
     </div>
   );

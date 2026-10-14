@@ -18,6 +18,18 @@
   /* Text Colors */
   --text-main: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.55);
+
+  /* Calendar event colors (Google Calendar names): translucent fill + solid border */
+  --cal-flamingo: rgba(230, 124, 115, 0.2);
+  --cal-flamingo-border: #e67c73;
+  --cal-peacock: rgba(3, 155, 229, 0.2);
+  --cal-peacock-border: #039be5;
+  --cal-tomato: rgba(213, 0, 0, 0.2);
+  --cal-tomato-border: #d50000;
+  --cal-grape: rgba(142, 36, 170, 0.2);
+  --cal-grape-border: #8e24aa;
+  --cal-sage: rgba(51, 182, 121, 0.2);
+  --cal-sage-border: #33b679;
 }
 
 * {

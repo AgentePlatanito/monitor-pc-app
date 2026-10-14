@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowsIn,
   CameraSlash,
   CaretDown,
@@ -16,10 +15,6 @@ import { useCameraPtz } from '../hooks/useCameraPtz';
 import { useCameraStream } from '../hooks/useCameraStream';
 import { useCameraZoom } from '../hooks/useCameraZoom';
 import type { CameraStreamStatus, PtzDirection } from '../types/camera';
-
-interface CameraCardProps {
-  onBack: () => void;
-}
 
 const CAMERA_NAME = import.meta.env.VITE_CAMERA_NAME;
 
@@ -61,7 +56,7 @@ const TEXT_ENTRY_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 // EZVIZ app) and resets the digital zoom. Zoom is digital (CSS scale on the
 // video, useCameraZoom) and never reaches the camera. Keyboard: arrows move,
 // H centers, +/- zoom. Everything is enabled only while the stream is live.
-function CameraCard({ onBack }: CameraCardProps) {
+function CameraCard() {
   const { videoRef, status, hasAudio, resolutionLabel } = useCameraStream();
   const { startMove, stopMove, goHome, error: ptzError, activeDirection } = useCameraPtz();
   const isLive = status === 'live';
@@ -170,10 +165,6 @@ function CameraCard({ onBack }: CameraCardProps) {
   return (
     <div className="card module-camera">
       <div className="camera-header">
-        <button type="button" className="back-btn" onClick={onBack}>
-          <ArrowLeft />
-          System Dashboard
-        </button>
         <div className={badgeClassName}>
           <div className="recording-dot" />
           {BADGE_LABELS[status]}

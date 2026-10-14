@@ -5,7 +5,15 @@ Un dashboard de monitorización de sistema elegante y minimalista, construido co
 ## ✨ Características Principales
 
 *   **Diseño Liquid Glass:** Tarjetas translúcidas con desenfoque de fondo avanzado (`backdrop-filter`), biseles 3D sutiles y sombras de alto contraste adaptadas para un entorno Dark Mode.
-*   **CSS Grid Avanzado:** En pantallas ultrawide (≥1400px) los módulos se distribuyen en una cuadrícula de 20 columnas: Reloj, CPU y GPU arriba (spans 8/6/6, es decir 40/30/30), y Clima, RAM, Almacenamiento, Energía y Red abajo, al 20% cada uno (spans de 4). La referencia de diseño vigente es `resources/liquid_glass_dashboard_4.html`.
+*   **Dock lateral y 4 modos:** Un dock fijo a la izquierda es la única navegación: **Home**, **System**, **Focus** (Pomodoro) y **Camera**, más un botón **Full** para pantalla completa. En pantallas de menos de 640px el dock pasa a ser una barra horizontal abajo. Con una sesión Pomodoro activa, el botón Focus muestra el tiempo restante (`mm:ss`) y un punto rojo (focus) o verde (rest). La app abre en Home, o en Focus si había una sesión activa.
+*   **CSS Grid Avanzado por modo:** En pantallas ultrawide (≥1400px) los módulos se distribuyen en una cuadrícula de 20 columnas × 2 filas:
+    *   **Home:** Reloj (8 columnas) y Calendario (12), ambos a doble alto.
+    *   **System:** Reloj, CPU y GPU arriba (10/5/5), y RAM, Almacenamiento, Energía y Red abajo (5 cada uno).
+    *   **Focus / Camera:** Pomodoro o Cámara (14 columnas) y Reloj (6), ambos a doble alto.
+
+    Entre 640 y 1399px la cuadrícula tiene 2 columnas, y por debajo de 640px, 1. La referencia de diseño vigente es `resources/liquid_glass_calendar.html`.
+*   **Reloj con clima integrado:** El reloj aparece en todos los modos con el clima actual (ícono, °C, descripción y ubicación). En Home suma humedad, viento, lluvia y sensación térmica. En System incluye abajo el selector de intervalo de refresco ("Refresh:") y el aviso "Disconnected" si LibreHardwareMonitor no responde.
+*   **Calendario (maquetación):** Card en Home con vista **Day** (franjas de 00:00 a 23:00, abre en la hora actual) y **Week** (lunes a domingo, hoy resaltado). Por ahora usa eventos de ejemplo (`src/services/calendarMock.ts`); la integración con Google Calendar va en un spec aparte.
 *   **Gráficos SVG Nativos:** Velocímetros (Gauges) y gráficos de anillo (Donut charts) construidos puramente con SVG para máxima resolución y rendimiento sin librerías pesadas.
 *   **Iconografía Minimalista:** Integración con [Phosphor Icons](https://phosphoricons.com/) para una apariencia limpia y profesional.
 *   **Animaciones Fluidas:** Barras de progreso dinámicas y animaciones de rotación infinita para los ventiladores del sistema.
@@ -140,9 +148,11 @@ Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el 
 
 ## 🎨 Estructura del Diseño (Módulos)
 
-El dashboard está dividido en 5 módulos principales:
+El modo **System** muestra el reloj y estos módulos de sensores:
 
-1.  **CPU & GPU:** Ocupan la fila superior. Muestran el uso mediante un gráfico de velocímetro, acompañado de barras de progreso para temperatura y frecuencia/VRAM.
+1.  **CPU & GPU:** Ocupan la fila superior junto al reloj. Muestran el uso mediante un gráfico de velocímetro, acompañado de barras de progreso para temperatura y frecuencia/VRAM.
 2.  **RAM:** Muestra el consumo de memoria mediante un gráfico de anillo centralizado.
 3.  **Storage & Net:** Visualización tipográfica minimalista para la temperatura de almacenamiento y velocidad de red.
 4.  **Power & Cool:** Indicadores de consumo energético en Watts y un ventilador animado con las RPM del sistema.
+
+Los otros modos: **Home** (reloj grande + calendario), **Focus** (temporizador Pomodoro + reloj) y **Camera** (cámara en vivo con PTZ + reloj).

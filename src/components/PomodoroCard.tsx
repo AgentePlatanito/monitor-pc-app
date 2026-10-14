@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { ArrowCounterClockwise, ArrowLeft, Pause, Play, SkipForward } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Pause, Play, SkipForward } from '@phosphor-icons/react';
 import { DEFAULT_POMODORO_SETTINGS, POMODORO_SETTING_LIMITS } from '../constants/pomodoro';
 import { formatTime } from '../hooks/usePomodoroTimer';
 import type { PomodoroPhase, PomodoroSettings, PomodoroState } from '../types/pomodoro';
@@ -12,7 +12,6 @@ interface PomodoroCardProps {
   onReset: () => void;
   onSkip: () => void;
   onUpdateSettings: (partial: Partial<PomodoroSettings>) => void;
-  onBack: () => void;
 }
 
 const PHASE_CONTENT: Record<PomodoroPhase, { theme: string; badgeClass: string; badgeLabel: string; text: string }> = {
@@ -84,7 +83,6 @@ function PomodoroCard({
   onReset,
   onSkip,
   onUpdateSettings,
-  onBack,
 }: PomodoroCardProps) {
   const content = PHASE_CONTENT[state.phase];
   const settingsLocked = state.phase !== 'idle';
@@ -100,10 +98,6 @@ function PomodoroCard({
 
       <div className="pomodoro-content">
         <div className="pomodoro-header">
-          <button type="button" className="back-btn" onClick={onBack}>
-            <ArrowLeft />
-            System Dashboard
-          </button>
           <div className={`phase-badge ${content.badgeClass}`}>{content.badgeLabel}</div>
         </div>
 
