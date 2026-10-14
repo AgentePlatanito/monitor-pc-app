@@ -1,10 +1,32 @@
 html,
-body,
-#root {
+body {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* Fills the body's content box (inside the padding that reserves the dock's
+   space) so the dashboard can center itself without overflowing */
+#root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The fixed dock never covers content: the body reserves its space on the
+   left (side dock) or at the bottom (phone bar) */
+@media (min-width: 640px) {
+  body {
+    padding-left: 130px;
+  }
+}
+
+@media (max-width: 639px) {
+  body {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
 }
 
 .dashboard {
@@ -39,18 +61,172 @@ body,
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
 }
 
-/* Module placements: 1 column on mobile, 2 on tablet / small desktop, and
-   the mockup v4's 20-column ultrawide grid (optimized for 1920x720) from
-   1400px up: Clock / CPU / GPU at 8/6/6 on top, five equal 4-span modules below */
+/* --- Side dock: the app's only navigation (Home / System / Focus / Camera +
+   Full). Vertical and fixed on the left from 640px up, a full-width bar
+   fixed at the bottom on phones. --- */
+.dock {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  background: rgba(20, 20, 25, 0.6);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+}
+
+.dock-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 12px 10px;
+  border-radius: 18px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 70px;
+  font-family: var(--font-family);
+}
+
+.dock-btn svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+.dock-btn span {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.dock-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dock-btn.active {
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.1);
+  box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2);
+}
+
+.dock-btn .dock-session {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums; /* fixed width while counting down */
+}
+
+.dock-session-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: opacity 0.3s ease;
+}
+
+.dock-session-dot.is-focus {
+  background: #fda4af;
+  box-shadow: 0 0 6px #fda4af;
+}
+
+.dock-session-dot.is-rest {
+  background: #6ee7b7;
+  box-shadow: 0 0 6px #6ee7b7;
+}
+
+.dock-session-dot.is-paused {
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+.dock-divider {
+  width: 40px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 8px auto;
+}
+
+@media (min-width: 640px) {
+  .dock {
+    top: 50%;
+    left: 24px;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 12px;
+    border-radius: 30px;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .dock-btn:hover {
+    transform: translateX(2px);
+  }
+}
+
+@media (max-width: 639px) {
+  .dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .dock-btn {
+    width: auto;
+    flex: 1;
+    padding: 8px 4px;
+  }
+
+  .dock-btn svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .dock-divider {
+    display: none;
+  }
+}
+
+/* Module placements per mode (`.dashboard[data-mode]`). App only mounts the
+   active mode's modules, so these rules only position them:
+   - <640px: 1 column, stacked cards
+   - 640-1399px: 2 columns
+   - >=1400px: mockup's 20-column x 2-row grid (optimized for 1920x720) */
+@media (max-width: 639px) {
+  .module-calendar {
+    min-height: 480px;
+  }
+}
+
 @media (min-width: 640px) {
   .dashboard {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  /* Gauge + stat bars need the full width at 2 columns */
+  /* Full width in every mode: clock, calendar, gauge cards (gauge + stat bars),
+     Pomodoro and camera */
+  .module-clock,
+  .module-calendar,
   .module-cpu,
-  .module-gpu {
+  .module-gpu,
+  .card.module-pomodoro,
+  .card.module-camera {
     grid-column: span 2;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1399px) {
+  .module-calendar {
+    min-height: 480px;
   }
 }
 
@@ -64,37 +240,56 @@ body,
     min-height: 0;
   }
 
-  .module-clock {
+  /* Home: clock 8 + calendar 12, both double height */
+  .dashboard[data-mode='home'] .module-clock {
     grid-column: 1 / span 8;
+    grid-row: 1 / span 2;
+  }
+  .dashboard[data-mode='home'] .module-calendar {
+    grid-column: 9 / span 12;
+    grid-row: 1 / span 2;
+  }
+
+  /* System: Clock / CPU / GPU at 10:5:5 on top, four equal modules below */
+  .dashboard[data-mode='system'] .module-clock {
+    grid-column: 1 / span 10;
     grid-row: 1;
   }
-  .module-cpu {
-    grid-column: 9 / span 6;
+  .dashboard[data-mode='system'] .module-cpu {
+    grid-column: 11 / span 5;
     grid-row: 1;
   }
-  .module-gpu {
+  .dashboard[data-mode='system'] .module-gpu {
+    grid-column: 16 / span 5;
+    grid-row: 1;
+  }
+  .dashboard[data-mode='system'] .module-ram {
+    grid-column: 1 / span 5;
+    grid-row: 2;
+  }
+  .dashboard[data-mode='system'] .module-storage {
+    grid-column: 6 / span 5;
+    grid-row: 2;
+  }
+  .dashboard[data-mode='system'] .module-power {
+    grid-column: 11 / span 5;
+    grid-row: 2;
+  }
+  .dashboard[data-mode='system'] .module-network {
+    grid-column: 16 / span 5;
+    grid-row: 2;
+  }
+
+  /* Focus / Camera: main module 14 + clock 6, both double height */
+  .dashboard[data-mode='pomodoro'] .module-pomodoro,
+  .dashboard[data-mode='camera'] .module-camera {
+    grid-column: 1 / span 14;
+    grid-row: 1 / span 2;
+  }
+  .dashboard[data-mode='pomodoro'] .module-clock,
+  .dashboard[data-mode='camera'] .module-clock {
     grid-column: 15 / span 6;
-    grid-row: 1;
-  }
-  .module-weather {
-    grid-column: 1 / span 4;
-    grid-row: 2;
-  }
-  .module-ram {
-    grid-column: 5 / span 4;
-    grid-row: 2;
-  }
-  .module-storage {
-    grid-column: 9 / span 4;
-    grid-row: 2;
-  }
-  .module-power {
-    grid-column: 13 / span 4;
-    grid-row: 2;
-  }
-  .module-network {
-    grid-column: 17 / span 4;
-    grid-row: 2;
+    grid-row: 1 / span 2;
   }
 }
 
@@ -366,23 +561,25 @@ body,
   font-size: 0.9rem;
 }
 
-/* Date & Time Module: compact column by default (tablet, mobile and the
-   Pomodoro / camera 320px column); the ultrawide dashboard lays it out in a
-   row (see the 1400px clock block below) */
+/* Date & Time Module with integrated weather: compact column by default
+   (tablet, mobile); from 1400px up each mode sizes it on its own (see the
+   ultrawide clock block below) */
 .clock-wrapper {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 16px;
   flex: 1;
-  padding-top: 20px;
+  width: 100%;
+  position: relative;
 }
 
-.clock-left,
-.clock-right {
+.time-date-container {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 4px;
 }
 
 .clock-time {
@@ -390,12 +587,13 @@ body,
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
-  margin-bottom: 8px;
+  white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 0%, #a0a0a5 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.25));
 }
 
 .clock-date {
@@ -405,118 +603,331 @@ body,
   text-align: center;
 }
 
-.pomodoro-btn {
-  margin-top: 12px;
-  padding: 10px 22px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(255, 99, 71, 0.25), rgba(220, 20, 60, 0.15));
-  border: 1px solid rgba(255, 99, 71, 0.4);
-  color: #fff;
-  font-family: var(--font-family);
-  font-size: 0.95rem;
-  font-weight: 600;
+.weather-integrated {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums; /* fixed width while the indicator counts down */
-  transition: all 0.3s ease;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 4px 12px rgba(220, 20, 60, 0.2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.pomodoro-btn:hover {
-  background: linear-gradient(135deg, rgba(255, 99, 71, 0.35), rgba(220, 20, 60, 0.25));
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.3),
-    0 6px 16px rgba(220, 20, 60, 0.3);
-}
-
-/* Local Weather Module */
-.weather-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  width: 100%;
-  padding-top: 24px;
-}
-
-.weather-main {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  text-align: center;
+  gap: 16px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 12px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.weather-icon {
-  font-size: 3.5rem;
-  color: #ffeb3b;
-  margin-bottom: 2px;
-  filter: drop-shadow(0 0 20px rgba(255, 235, 59, 0.4));
-}
-
-.weather-temp {
+.weather-icon-small {
   font-size: 2.5rem;
+  flex-shrink: 0;
+  color: #ffeb3b;
+  filter: drop-shadow(0 0 10px rgba(255, 235, 59, 0.3));
+}
+
+.weather-temp-small {
+  font-size: 1.8rem;
   font-weight: 700;
   line-height: 1;
 }
 
-.weather-desc {
-  font-size: 1.05rem;
-  color: var(--text-main);
-  margin-top: 4px;
-  font-weight: 500;
-}
-
-.weather-location {
-  margin-top: 2px;
-  font-size: 0.9rem;
-}
-
-.weather-extra-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 8px;
-  width: 100%;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.weather-stat {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
+.weather-desc-small {
   color: var(--text-secondary);
   font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.weather-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
   font-weight: 500;
 }
 
-.weather-stat-icon {
+.weather-mini-stats span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weather-mini-stats svg {
   font-size: 1.1rem;
   flex-shrink: 0;
 }
 
-.weather-stat-icon--humidity {
+.weather-mini-icon--humidity {
   color: #00e5ff;
 }
 
-.weather-stat-icon--wind {
+.weather-mini-icon--wind {
   color: #a0a0a5;
 }
 
-.weather-stat-icon--rain {
+.weather-mini-icon--rain {
   color: #32ade6;
 }
 
-.weather-stat-icon--feels {
+.weather-mini-icon--feels {
   color: #ff9800;
+}
+
+/* --- Calendar module (layout only, mock events) --- */
+/* flex-basis 0 + min-height 0 all the way down: the card never grows with its
+   content (24 hourly slots), only .cal-body scrolls */
+.calendar-container {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cal-title svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  opacity: 0.8;
+}
+
+.cal-toggle {
+  display: flex;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.cal-toggle button {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 8px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-weight: 600;
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+}
+
+.cal-toggle button.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.cal-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+.cal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cal-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+/* Day view: label gutter on the left, 10px on top so the 00:00 label isn't clipped */
+.view-day {
+  padding: 10px 10px 20px 60px;
+}
+
+.day-timeline {
+  position: relative;
+}
+
+.time-slot {
+  height: 60px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  position: relative;
+}
+
+.time-label {
+  position: absolute;
+  left: -60px;
+  top: -10px;
+  width: 50px;
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* top / height set inline from start / end at 60px per hour */
+.event {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border-left: 4px solid;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.2s;
+}
+
+.event:hover {
+  transform: scale(1.02);
+  z-index: 10;
+}
+
+.event-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+.event-time {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+.bg-flamingo {
+  background: var(--cal-flamingo);
+  border-left-color: var(--cal-flamingo-border);
+  color: #fce8e6;
+}
+
+.bg-peacock {
+  background: var(--cal-peacock);
+  border-left-color: var(--cal-peacock-border);
+  color: #e1f5fe;
+}
+
+.bg-tomato {
+  background: var(--cal-tomato);
+  border-left-color: var(--cal-tomato-border);
+  color: #fce4ec;
+}
+
+.bg-grape {
+  background: var(--cal-grape);
+  border-left-color: var(--cal-grape-border);
+  color: #f3e5f5;
+}
+
+.bg-sage {
+  background: var(--cal-sage);
+  border-left-color: var(--cal-sage-border);
+  color: #e8f5e9;
+}
+
+/* Week view: the day header stays fixed, only the columns scroll */
+.view-week {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.week-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+
+.day-col-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.day-name {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.day-number {
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.day-number.today {
+  background: #00e5ff;
+  color: #000;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  font-weight: 700;
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.week-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.week-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.day-col {
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 8px;
+}
+
+.day-col:last-child {
+  border-right: none;
+}
+
+.week-event {
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  border-left: 3px solid;
+  line-height: 1.3;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  transition: opacity 0.2s;
+}
+
+.week-event:hover {
+  opacity: 0.8;
 }
 
 /* Network Module */
@@ -537,43 +948,6 @@ body,
   margin-inline: auto;
 }
 
-/* Shared base for the in-card toggle buttons (the Pomodoro button keeps its own .pomodoro-btn styles) */
-.toggle-btn {
-  padding: 10px 22px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-family: var(--font-family);
-  font-size: 0.95rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.toggle-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-}
-
-.btn-camera {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(0, 102, 255, 0.15));
-  border-color: rgba(0, 229, 255, 0.4);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 4px 12px rgba(0, 229, 255, 0.2);
-  width: 100%;
-  margin-top: 8px;
-}
-
-.btn-camera:hover {
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.35), rgba(0, 102, 255, 0.25));
-}
 
 .net-stat-box {
   display: flex;
@@ -626,32 +1000,6 @@ body,
   }
 }
 
-/* Top header bar: spans the full width of the screen, fullscreen toggle on
-   the left, connection status + refresh rate control on the right */
-.app-header {
-  width: 100%;
-  box-sizing: border-box;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 20px;
-  background: rgba(20, 20, 25, 0.55);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-.app-header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 /* Disconnected indicator */
 .disconnected-badge {
   display: flex;
@@ -672,86 +1020,84 @@ body,
   height: 1rem;
 }
 
-/* Fullscreen toggle */
-.fullscreen-toggle {
+/* System controls slot inside the clock card: disconnected badge to the
+   left of the refresh rate selector. Below the clock on smaller screens;
+   pinned to the bottom center of the card on the ultrawide grid. */
+.clock-system-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: #e8e8ee;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.5);
-  cursor: pointer;
-  transition: transform 0.15s ease, color 0.15s ease;
-  flex-shrink: 0;
+  gap: 12px;
 }
 
-.fullscreen-toggle:hover {
-  color: #ffffff;
-  transform: scale(1.08);
-}
-
-.fullscreen-toggle svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-/* Refresh rate control */
-.refresh-rate-control {
+/* Refresh rate selector (segmented control, from the mockup) */
+.sys-interval-control {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 20px;
-  color: #e8e8ee;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.refresh-rate-label {
-  font-size: 0.78rem;
+.sys-interval-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
   font-weight: 600;
-  color: #a8a8b3;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
-.refresh-rate-options {
+.sys-interval-label svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.segmented-control {
   display: flex;
-  gap: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 4px;
 }
 
-.refresh-rate-option {
-  border: none;
+.seg-btn {
   background: transparent;
-  color: #a8a8b3;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 14px;
+  border: none;
+  color: var(--text-secondary);
+  padding: 6px 16px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  font-weight: 600;
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: all 0.2s;
 }
 
-.refresh-rate-option:hover {
-  color: #ffffff;
+.seg-btn:hover {
+  color: #fff;
 }
 
-.refresh-rate-option.active {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+.seg-btn.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 }
 
+/* Manual refresh, shown next to the selector when the rate is Manual */
 .refresh-rate-manual-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: none;
   color: #e8e8ee;
@@ -794,33 +1140,12 @@ body,
   padding: 32px 40px;
 }
 
+/* Phase badge centered (navigation lives in the dock) */
 .pomodoro-header {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-}
-
-.back-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--text-main);
-  padding: 10px 16px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-family: var(--font-family);
-  font-size: 0.95rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.back-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateX(-4px);
 }
 
 .phase-badge {
@@ -1040,6 +1365,7 @@ body,
   animation: fadeIn 0.5s ease forwards;
 }
 
+/* LIVE badge on the right, like the mockup (navigation lives in the dock) */
 .camera-header {
   width: 100%;
   position: absolute;
@@ -1047,7 +1373,7 @@ body,
   left: 0;
   padding: 0 32px;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   z-index: 10;
 }
@@ -1326,14 +1652,6 @@ body,
 }
 
 /* --- Pomodoro & camera mode layout --- */
-/* Tablet / small desktop: Pomodoro / camera full width on top, Clock + Weather below */
-@media (min-width: 640px) and (max-width: 1399px) {
-  .card.module-pomodoro,
-  .card.module-camera {
-    grid-column: span 2;
-  }
-}
-
 /* Below the ultrawide grid the card sizes to content, so keep it tall enough
    that header, timer, controls and settings (or feed and PTZ sidebar) are
    never clipped */
@@ -1367,94 +1685,106 @@ body,
   }
 }
 
-/* Ultrawide: Pomodoro / camera spans both rows on the left, Clock + Weather
-   stacked in a 320px column on the right */
+/* Ultrawide clock sizes per mode, from the mockup:
+   - Home: big centered column
+   - System: time/date on the left and weather on the right in one row, with
+     the system controls slot absolutely positioned at the bottom
+   - Focus / Camera: compact column with the weather stacked */
 @media (min-width: 1400px) {
-  .dashboard.pomodoro-mode,
-  .dashboard.camera-mode {
-    grid-template-columns: 1fr 320px;
+  .dashboard[data-mode='home'] .clock-wrapper {
+    gap: 24px;
+  }
+  .dashboard[data-mode='home'] .clock-time {
+    font-size: clamp(5rem, 7.8vw, 9.5rem);
+  }
+  .dashboard[data-mode='home'] .clock-date {
+    font-size: 1.8rem;
+  }
+  .dashboard[data-mode='home'] .weather-integrated {
+    margin-top: 20px;
+    padding: 16px 32px;
   }
 
-  .dashboard.pomodoro-mode .module-pomodoro,
-  .dashboard.camera-mode .module-camera {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-
-  .dashboard.pomodoro-mode .module-clock,
-  .dashboard.camera-mode .module-clock {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .dashboard.pomodoro-mode .module-weather,
-  .dashboard.camera-mode .module-weather {
-    grid-column: 2;
-    grid-row: 2;
-  }
-}
-
-/* Ultrawide dashboard only: horizontal clock with the large glowing time on
-   the left and date + Pomodoro button on the right. The Pomodoro / camera
-   320px column keeps the compact column layout above. */
-@media (min-width: 1400px) {
-  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-wrapper {
+  .dashboard[data-mode='system'] .clock-wrapper {
     flex-direction: row;
-    justify-content: space-around;
-    width: 100%;
+    justify-content: space-evenly;
+    padding-bottom: 24px;
+  }
+  .dashboard[data-mode='system'] .time-date-container {
+    align-items: flex-start;
+  }
+  .dashboard[data-mode='system'] .clock-time {
+    font-size: clamp(4rem, 4.6vw, 5.5rem);
+  }
+  .dashboard[data-mode='system'] .clock-date {
+    font-size: 1.3rem;
+    text-align: left;
+  }
+  .dashboard[data-mode='system'] .weather-integrated {
+    padding: 16px 24px;
+  }
+  .dashboard[data-mode='system'] .clock-system-controls {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-wrap: nowrap;
   }
 
-  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-time {
-    font-size: clamp(4.5rem, 5.4vw, 6.5rem);
-    margin-bottom: 0;
-    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.25));
+  .dashboard[data-mode='pomodoro'] .clock-wrapper,
+  .dashboard[data-mode='camera'] .clock-wrapper {
+    gap: 24px;
   }
-
-  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-date {
-    font-size: 1.4rem;
+  .dashboard[data-mode='pomodoro'] .clock-time,
+  .dashboard[data-mode='camera'] .clock-time {
+    font-size: 4.5rem;
   }
-
-  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-right {
-    gap: 16px;
+  .dashboard[data-mode='pomodoro'] .clock-date,
+  .dashboard[data-mode='camera'] .clock-date {
+    font-size: 1.2rem;
   }
-
-  .dashboard:not(.pomodoro-mode):not(.camera-mode) .pomodoro-btn {
-    margin-top: 0;
+  .dashboard[data-mode='pomodoro'] .weather-integrated,
+  .dashboard[data-mode='camera'] .weather-integrated {
+    margin-top: 15px;
+    flex-direction: column;
+    text-align: center;
   }
 }
 
-@media (max-width: 640px) {
-  .app-header {
-    padding: 4px 14px;
-  }
-
-  .refresh-rate-label {
+/* Phones: the segmented control alone fills the width */
+@media (max-width: 639px) {
+  .sys-interval-label {
     display: none;
   }
+
+  .seg-btn {
+    padding: 6px 10px;
+  }
 }
 
-/* Ultrawide 20-column layout (optimized for 1920x720): header + grid are locked to
+/* Ultrawide 20-column layout (optimized for 1920x720): the grid is locked to
    the viewport height with no scrolling, and modules use the mockup's fixed
    sizes. Kept at the end so it overrides the base module styles above. */
 @media (min-width: 1400px) {
   html,
-  body,
-  #root {
+  body {
     height: 100dvh;
     overflow: hidden;
   }
 
-  .app-header {
-    flex-shrink: 0;
+  /* Mockup spacing: 24px around the grid, 130px on the left for the dock */
+  body {
+    padding: 24px 24px 24px 130px;
   }
 
-  /* Capped like the mockup: on taller desktop screens the grid keeps its
-     1920x720 proportions (720px minus the 48px header) and is centered
-     vertically instead of stretching the cards. */
+  /* Capped like the mockup: on larger screens the grid keeps its 1920x720
+     proportions and is centered instead of stretching the cards. */
   .dashboard {
     flex: 1;
     min-height: 0;
-    max-height: 672px;
+    max-width: 1800px;
+    max-height: 720px;
+    padding: 0;
   }
 
   .card {

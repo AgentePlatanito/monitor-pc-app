@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liquid Glass Hub & Monitor - Ultrawide</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --glass-bg: rgba(20, 20, 25, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-highlight: rgba(255, 255, 255, 0.1);
+            --glass-blur: blur(24px) saturate(150%);
+            
+            --cpu-color: #00ff87;
+            --gpu-color: #00e5ff;
+            --ram-color: #d03dff;
+            --bar-bg: rgba(255, 255, 255, 0.08);
+            
+            --text-main: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.55);
+
+            /* Google Calendar Colors */
+            --cal-flamingo: rgba(230, 124, 115, 0.2);
+            --cal-flamingo-border: #e67c73;
+            --cal-peacock: rgba(3, 155, 229, 0.2);
+            --cal-peacock-border: #039be5;
+            --cal-tomato: rgba(213, 0, 0, 0.2);
+            --cal-tomato-border: #d50000;
+            --cal-grape: rgba(142, 36, 170, 0.2);
+            --cal-grape-border: #8e24aa;
+            --cal-sage: rgba(51, 182, 121, 0.2);
+            --cal-sage-border: #33b679;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+        body {
+            font-family: var(--font-family);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #08080a;
+            background-image: 
+                radial-gradient(circle at 20% 0%, rgba(45, 45, 55, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 100%, rgba(15, 15, 25, 0.8), transparent 50%);
+            padding: 24px 24px 24px 130px; 
+        }
+
+        /* --- SIDE DOCK --- */
+        .dock {
+            position: fixed;
+            top: 50%;
+            left: 24px;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: rgba(20, 20, 25, 0.6);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            padding: 24px 12px;
+            border-radius: 30px;
+            z-index: 1000;
+            box-shadow: 10px 0 40px rgba(0,0,0,0.6), inset 1px 0 0 rgba(255,255,255,0.1);
+        }
+
+        .dock-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            cursor: pointer; padding: 12px 10px; border-radius: 18px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            width: 70px;
+        }
+
+        .dock-btn i { font-size: 1.8rem; }
+        .dock-btn span { font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; }
+        
+        .dock-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.05); transform: translateX(2px); }
+        .dock-btn.active { color: #00e5ff; background: rgba(0, 229, 255, 0.1); box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2); }
+        
+        .dock-divider { width: 40px; height: 1px; background: rgba(255,255,255,0.1); margin: 8px auto; }
+
+        /* --- DASHBOARD GRID --- */
+        .dashboard {
+            width: 100%; height: 100%; max-width: 1800px; max-height: 720px;
+            display: grid;
+            grid-template-columns: repeat(20, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 20px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(40, 40, 45, 0.6) 0%, rgba(20, 20, 25, 0.4) 100%);
+            backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border); border-top-color: rgba(255, 255, 255, 0.25); border-left-color: rgba(255, 255, 255, 0.25);
+            border-radius: 28px; padding: 20px 24px; display: flex; flex-direction: column; position: relative; overflow: hidden;
+            box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px 0 rgba(0, 0, 0, 0.7);
+        }
+
+        .header { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 600; position: absolute; top: 20px; left: 24px; z-index: 10; }
+        .header i { font-size: 1.3rem; opacity: 0.8; }
+
+        /* --- MODOS DE VISUALIZACIÓN & REGLAS ESTRICTAS DE OCULTAMIENTO --- */
+        
+        /* Home Mode */
+        .dashboard[data-mode="home"] .sys-module, 
+        .dashboard[data-mode="home"] .module-pomodoro, 
+        .dashboard[data-mode="home"] .module-camera { display: none; }
+        
+        .dashboard[data-mode="home"] .module-clock { grid-column: 1 / span 8; grid-row: 1 / span 2; display: flex; justify-content: center; align-items: center; text-align: center; }
+        .dashboard[data-mode="home"] .module-calendar { grid-column: 9 / span 12; grid-row: 1 / span 2; display: flex; }
+
+        /* System Mode */
+        .dashboard[data-mode="system"] .module-calendar, 
+        .dashboard[data-mode="system"] .module-pomodoro, 
+        .dashboard[data-mode="system"] .module-camera { display: none; }
+        
+        .dashboard[data-mode="system"] .module-clock { grid-column: 1 / span 10; grid-row: 1; }
+        .dashboard[data-mode="system"] .module-cpu { grid-column: 11 / span 5; grid-row: 1; }
+        .dashboard[data-mode="system"] .module-gpu { grid-column: 16 / span 5; grid-row: 1; }
+        .dashboard[data-mode="system"] .module-ram { grid-column: 1 / span 5; grid-row: 2; }
+        .dashboard[data-mode="system"] .module-storage { grid-column: 6 / span 5; grid-row: 2; }
+        .dashboard[data-mode="system"] .module-power { grid-column: 11 / span 5; grid-row: 2; }
+        .dashboard[data-mode="system"] .module-network { grid-column: 16 / span 5; grid-row: 2; }
+
+        /* Pomodoro Mode */
+        .dashboard[data-mode="pomodoro"] .sys-module, 
+        .dashboard[data-mode="pomodoro"] .module-calendar, 
+        .dashboard[data-mode="pomodoro"] .module-camera { display: none; } /* <- Cámara ocultada correctamente aquí */
+        
+        .dashboard[data-mode="pomodoro"] .module-clock { grid-column: 15 / span 6; grid-row: 1 / span 2; display: flex; justify-content: center; align-items: center; }
+        .dashboard[data-mode="pomodoro"] .module-pomodoro { display: flex; grid-column: 1 / span 14; grid-row: 1 / span 2; }
+
+        /* Camera Mode */
+        .dashboard[data-mode="camera"] .sys-module, 
+        .dashboard[data-mode="camera"] .module-calendar, 
+        .dashboard[data-mode="camera"] .module-pomodoro { display: none; } /* <- Pomodoro ocultado correctamente aquí */
+        
+        .dashboard[data-mode="camera"] .module-clock { grid-column: 15 / span 6; grid-row: 1 / span 2; display: flex; justify-content: center; align-items: center; }
+        .dashboard[data-mode="camera"] .module-camera { display: flex; grid-column: 1 / span 14; grid-row: 1 / span 2; }
+
+
+        /* --- CLOCK & INTEGRATED WEATHER --- */
+        .clock-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.5s ease; width: 100%; height: 100%; position: relative; }
+        .time-date-container { display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.5s ease; } /* Nuevo contenedor vertical */
+        
+        .clock-time { font-weight: 700; line-height: 1; letter-spacing: -0.03em; background: linear-gradient(180deg, #ffffff 0%, #a0a0a5 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.25)); transition: all 0.5s ease; }
+        .clock-date { color: var(--text-secondary); font-weight: 500; text-transform: capitalize; transition: all 0.5s ease; text-align: center; }
+
+        .weather-integrated { display: flex; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,0.25); padding: 12px 24px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); transition: all 0.5s ease; }
+        .weather-icon-small { font-size: 2.5rem; color: #ffeb3b; filter: drop-shadow(0 0 10px rgba(255, 235, 59, 0.3)); }
+        .weather-temp-small { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+        .weather-desc-small { color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px; text-align: center;}
+        .weather-mini-stats { display: flex; gap: 20px; color: var(--text-secondary); font-size: 0.95rem; font-weight: 500; transition: all 0.5s ease; }
+        .weather-mini-stats span { display: flex; align-items: center; gap: 6px; }
+
+        /* Ajustes específicos por modo */
+        .dashboard[data-mode="home"] .clock-wrapper { gap: 24px; }
+        .dashboard[data-mode="home"] .clock-time { font-size: 9.5rem; }
+        .dashboard[data-mode="home"] .clock-date { font-size: 1.8rem; }
+        .dashboard[data-mode="home"] .weather-integrated { margin-top: 20px; padding: 16px 32px; }
+
+        /* Sistema: Alineación optimizada para no solapar */
+        .dashboard[data-mode="system"] .clock-wrapper { flex-direction: row; justify-content: space-evenly; align-items: center; padding-bottom: 24px; }
+        .dashboard[data-mode="system"] .time-date-container { align-items: flex-start; } /* Alinea a la izquierda en modo horizontal */
+        .dashboard[data-mode="system"] .clock-time { font-size: 5.5rem; }
+        .dashboard[data-mode="system"] .clock-date { font-size: 1.3rem; text-align: left;}
+        .dashboard[data-mode="system"] .weather-integrated { padding: 16px 24px; }
+        .dashboard[data-mode="system"] .weather-mini-stats { display: none; }
+
+        .dashboard[data-mode="pomodoro"] .clock-wrapper, .dashboard[data-mode="camera"] .clock-wrapper { gap: 24px; }
+        .dashboard[data-mode="pomodoro"] .clock-time, .dashboard[data-mode="camera"] .clock-time { font-size: 4.5rem; }
+        .dashboard[data-mode="pomodoro"] .clock-date, .dashboard[data-mode="camera"] .clock-date { font-size: 1.2rem; }
+        .dashboard[data-mode="pomodoro"] .weather-integrated, .dashboard[data-mode="camera"] .weather-integrated { margin-top: 15px; flex-direction: column; text-align: center; }
+        .dashboard[data-mode="pomodoro"] .weather-mini-stats, .dashboard[data-mode="camera"] .weather-mini-stats { display: none; }
+
+        /* --- CONTROL DE INTERVALO --- */
+        .sys-interval-control {
+            display: none; align-items: center; gap: 12px; background: rgba(0,0,0,0.3);
+            padding: 8px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05);
+            margin-top: 24px;
+        }
+        .dashboard[data-mode="system"] .sys-interval-control { display: flex; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); }
+        .sys-interval-label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .segmented-control { display: flex; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 4px; }
+        .seg-btn { background: transparent; border: none; color: var(--text-secondary); padding: 6px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: var(--font-family); transition: all 0.2s; font-size: 0.9rem;}
+        .seg-btn:hover { color: #fff; }
+        .seg-btn.active { background: rgba(255,255,255,0.15); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+
+        /* --- GOOGLE CALENDAR MODULE --- */
+        .calendar-container { height: 100%; display: flex; flex-direction: column; overflow: hidden; padding-top: 40px; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .cal-title { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; }
+        .cal-toggle { display: flex; background: rgba(0,0,0,0.3); border-radius: 12px; padding: 4px; border: 1px solid rgba(255,255,255,0.05); }
+        .cal-toggle button { background: transparent; border: none; color: var(--text-secondary); padding: 8px 20px; border-radius: 8px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-family: var(--font-family); font-size: 0.9rem;}
+        .cal-toggle button.active { background: rgba(255,255,255,0.15); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .cal-body { flex: 1; overflow-y: auto; position: relative; scroll-behavior: smooth; }
+        .cal-body::-webkit-scrollbar { width: 6px; }
+        .cal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        
+        .view-day { display: flex; flex-direction: column; position: relative; padding-left: 60px; padding-right: 10px; padding-bottom: 20px; }
+        .time-slot { height: 60px; border-top: 1px solid rgba(255,255,255,0.05); position: relative; }
+        .time-label { position: absolute; left: -60px; top: -10px; color: var(--text-secondary); font-size: 0.85rem; width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
+        .event { position: absolute; border-radius: 8px; padding: 10px 14px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-left: 4px solid; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform 0.2s; cursor: pointer; }
+        .event:hover { transform: scale(1.02); z-index: 10; }
+        .event-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; line-height: 1.2; }
+        .event-time { font-size: 0.75rem; opacity: 0.8; font-weight: 500; }
+        
+        .bg-flamingo { background: var(--cal-flamingo); border-left-color: var(--cal-flamingo-border); color: #fce8e6; }
+        .bg-peacock { background: var(--cal-peacock); border-left-color: var(--cal-peacock-border); color: #e1f5fe; }
+        .bg-tomato { background: var(--cal-tomato); border-left-color: var(--cal-tomato-border); color: #fce4ec; }
+        .bg-grape { background: var(--cal-grape); border-left-color: var(--cal-grape-border); color: #f3e5f5; }
+        .bg-sage { background: var(--cal-sage); border-left-color: var(--cal-sage-border); color: #e8f5e9; }
+        
+        .view-week { display: none; height: 100%; flex-direction: column; }
+        .week-header { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 12px; }
+        .day-col-header { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+        .day-name { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em; }
+        .day-number { font-size: 1.3rem; font-weight: 500; }
+        .day-number.today { background: #00e5ff; color: #000; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; font-weight: 700; box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); }
+        .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); flex: 1; gap: 12px; overflow-y: auto; padding-right: 6px;}
+        .day-col { border-right: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; gap: 8px; padding-right: 8px; min-height: 300px; }
+        .day-col:last-child { border-right: none; }
+        .week-event { padding: 8px; border-radius: 6px; font-size: 0.75rem; border-left: 3px solid; line-height: 1.3; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+        .week-event:hover { opacity: 0.8; }
+
+        /* --- SYSTEM GAUGES --- */
+        .top-module-content { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; flex: 1; padding-top: 30px; }
+        .gauge-container { width: 150px; height: 85px; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+        .gauge-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+        .gauge-text { text-align: center; position: relative; z-index: 2; margin-bottom: -10px; }
+        .gauge-value { font-size: 1.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+        .gauge-label { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; margin-top: 4px; letter-spacing: 0.05em; }
+        .stats-container { width: 100%; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.2); }
+        .gauge-stats { width: 85%; margin: 0 auto; }
+        .stat-row { display: flex; flex-direction: column; gap: 6px; }
+        .stat-header { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 500; align-items: center; }
+        .stat-label { color: var(--text-secondary); }
+        .stat-val { font-variant-numeric: tabular-nums; font-weight: 600;}
+        .progress-bar-bg { width: 100%; height: 8px; background: var(--bar-bg); border-radius: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
+        .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+        .power-content, .net-content { display: flex; flex-direction: column; justify-content: center; gap: 16px; height: 100%; margin-top: 24px; width: 90%; margin-left: auto; margin-right: auto; }
+        .fan-row { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,0.25); padding: 12px 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.05); }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .fan-icon { animation: spin 1s linear infinite; color: #32ade6; font-size: 1.6rem; }
+        .net-stat-box { display: flex; align-items: center; gap: 16px; }
+        .net-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .net-val-text { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        /* --- POMODORO & CAMERA --- */
+        .pomodoro-content { position: relative; z-index: 10; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 40px; }
+        .phase-badge { padding: 6px 16px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.5s ease; margin-bottom: 20px;}
+        .badge-idle { background: rgba(255, 255, 255, 0.1); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.05); }
+        .badge-focus { background: rgba(225, 29, 72, 0.2); color: #fda4af; border: 1px solid rgba(225, 29, 72, 0.3); }
+        .badge-rest { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .pomodoro-center { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; }
+        .rep-display { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.2em; color: var(--text-secondary); margin-bottom: -10px; z-index: 2; }
+        .time-display { font-size: 8rem; font-weight: 200; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; text-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .phase-text { font-size: 1.25rem; font-weight: 400; color: var(--text-secondary); letter-spacing: 0.02em; margin-top: 10px; }
+        .pomodoro-controls { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; }
+        .glass-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); color: var(--text-main); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; outline: none; }
+        .glass-btn:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.2); transform: scale(1.05); }
+        .btn-small { width: 56px; height: 56px; font-size: 1.5rem; color: var(--text-secondary); }
+        .btn-large { width: 88px; height: 88px; font-size: 2.5rem; background: rgba(255, 255, 255, 0.1); }
+        .pomodoro-settings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 400px; }
+        .setting-group { display: flex; flex-direction: column; align-items: center; }
+        .setting-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); margin-bottom: 6px; }
+        .glass-input { width: 100%; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.05); color: var(--text-main); border-radius: 12px; padding: 10px; font-size: 1.1rem; text-align: center; font-family: var(--font-family); outline: none; }
+        
+        .camera-layout { display: flex; width: 100%; height: 100%; padding: 40px 32px 32px 32px; gap: 32px; }
+        .video-feed-container { flex: 1; background: #000; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .cam-osd { position: absolute; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); z-index: 3; }
+        .cam-osd-top-left { top: 16px; left: 16px; }
+        .cam-osd-bottom-right { bottom: 16px; right: 16px; }
+        .badge-live { position: absolute; top: 24px; right: 24px; background: rgba(255, 42, 85, 0.15); border: 1px solid rgba(255, 42, 85, 0.3); color: #ff2a55; padding: 6px 16px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; z-index: 10;}
+        .ptz-sidebar { width: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; background: rgba(0, 0, 0, 0.2); border-radius: 24px; padding: 24px; }
+        .d-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 8px; }
+        .btn-ptz { width: 100%; height: 100%; font-size: 1.4rem; border-radius: 16px; }
+    </style>
+</head>
+<body>
+
+    <!-- SIDE DOCK -->
+    <div class="dock">
+        <button class="dock-btn active" data-target="home">
+            <i class="ph ph-house"></i><span>Inicio</span>
+        </button>
+        <button class="dock-btn" data-target="system">
+            <i class="ph ph-cpu"></i><span>Sistema</span>
+        </button>
+        <button class="dock-btn" data-target="pomodoro">
+            <i class="ph ph-timer"></i><span>Enfoque</span>
+        </button>
+        <button class="dock-btn" data-target="camera">
+            <i class="ph ph-video-camera"></i><span>Cámara</span>
+        </button>
+        
+        <div class="dock-divider"></div>
+        
+        <button class="dock-btn" id="btn-fullscreen">
+            <i class="ph ph-corners-out"></i><span>Full</span>
+        </button>
+    </div>
+
+    <!-- SVG Definitions for Gauges -->
+    <svg style="width:0;height:0;position:absolute;" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cpuGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00ff87" />
+          <stop offset="100%" stop-color="#a8ff78" />
+        </linearGradient>
+        <linearGradient id="gpuGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00e5ff" />
+          <stop offset="100%" stop-color="#1200ff" />
+        </linearGradient>
+        <linearGradient id="ramGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#d03dff" />
+          <stop offset="100%" stop-color="#ff2a55" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- MAIN DASHBOARD -->
+    <div class="dashboard" id="main-dashboard" data-mode="home">
+        
+        <!-- MODULE: CAMERA FEED -->
+        <div class="card module-camera" id="module-camera">
+            <div class="badge-live">EN VIVO</div>
+            <div class="camera-layout">
+                <div class="video-feed-container">
+                    <i class="ph ph-camera-slash" style="font-size: 5rem; color: rgba(255,255,255,0.2);"></i>
+                    <div class="cam-osd cam-osd-top-left">CAM-01 [ENTRADA] / 1080p 30fps</div>
+                    <div class="cam-osd cam-osd-bottom-right" id="cam-timestamp">--</div>
+                </div>
+                <div class="ptz-sidebar">
+                    <div class="d-pad">
+                        <button class="glass-btn btn-ptz" style="grid-column: 2; grid-row: 1;"><i class="ph ph-caret-up"></i></button>
+                        <button class="glass-btn btn-ptz" style="grid-column: 1; grid-row: 2;"><i class="ph ph-caret-left"></i></button>
+                        <button class="glass-btn btn-ptz" style="grid-column: 2; grid-row: 2;"><i class="ph ph-arrows-in"></i></button>
+                        <button class="glass-btn btn-ptz" style="grid-column: 3; grid-row: 2;"><i class="ph ph-caret-right"></i></button>
+                        <button class="glass-btn btn-ptz" style="grid-column: 2; grid-row: 3;"><i class="ph ph-caret-down"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: POMODORO TIMER -->
+        <div class="card module-pomodoro" id="module-pomodoro">
+            <div class="pomodoro-content">
+                <div id="phase-badge" class="phase-badge badge-idle">En Espera</div>
+                <div class="pomodoro-center">
+                    <div class="rep-display" id="rep-display">REP 1 / 4</div>
+                    <div class="time-display" id="time-display">20:00</div>
+                    <div class="phase-text" id="phase-text">Listo para iniciar</div>
+                </div>
+                <div class="pomodoro-controls">
+                    <button id="btn-reset" class="glass-btn btn-small"><i class="ph ph-arrow-counter-clockwise"></i></button>
+                    <button id="btn-play-pause" class="glass-btn btn-large"><i id="icon-play-pause" class="ph-fill ph-play"></i></button>
+                    <button id="btn-skip" class="glass-btn btn-small"><i class="ph ph-skip-forward"></i></button>
+                </div>
+                <div class="pomodoro-settings" id="settings-panel">
+                    <div class="setting-group"><label class="setting-label">Enfoque</label><input type="number" id="input-focus" value="20" class="glass-input"></div>
+                    <div class="setting-group"><label class="setting-label">Descanso</label><input type="number" id="input-rest" value="5" class="glass-input"></div>
+                    <div class="setting-group"><label class="setting-label">Ciclos</label><input type="number" id="input-reps" value="4" class="glass-input"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: CLOCK & WEATHER & SYSTEM INTERVAL -->
+        <div class="card module-clock">
+            <div class="clock-wrapper">
+                <!-- Se agrupó la hora y la fecha en un contenedor para estructurar mejor la verticalidad -->
+                <div class="time-date-container">
+                    <div class="clock-time" id="clock-time">--:--:--</div>
+                    <div class="clock-date" id="clock-date">Cargando fecha...</div>
+                </div>
+                
+                <div class="weather-integrated">
+                    <i class="ph-fill ph-sun weather-icon-small"></i>
+                    <div>
+                        <div class="weather-temp-small">23°C</div>
+                        <div class="weather-desc-small">Mayormente Soleado - Comas</div>
+                    </div>
+                </div>
+                <div class="weather-mini-stats">
+                    <span><i class="ph-fill ph-drop" style="color: #00e5ff;"></i> 65% Humedad</span>
+                    <span><i class="ph ph-wind" style="color: #a0a0a5;"></i> 14 km/h Viento</span>
+                </div>
+
+                <!-- INTERVAL SELECTOR -->
+                <div class="sys-interval-control">
+                    <div class="sys-interval-label"><i class="ph ph-clock-clockwise"></i> Actualización:</div>
+                    <div class="segmented-control" id="interval-selector">
+                        <button class="seg-btn active" data-val="1000">1s</button>
+                        <button class="seg-btn" data-val="5000">5s</button>
+                        <button class="seg-btn" data-val="10000">10s</button>
+                        <button class="seg-btn" data-val="30000">30s</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: GOOGLE CALENDAR -->
+        <div class="card module-calendar">
+            <div class="calendar-container">
+                <div class="cal-header">
+                    <div class="cal-title"><i class="ph ph-calendar-blank" style="margin-right: 8px;"></i> Octubre 2026</div>
+                    <div class="cal-toggle">
+                        <button class="active" id="btn-cal-day">Día</button>
+                        <button id="btn-cal-week">Semana</button>
+                    </div>
+                </div>
+                
+                <!-- DAY VIEW -->
+                <div class="cal-body view-day" id="cal-view-day">
+                    <div class="time-slot"><div class="time-label">08:00</div></div>
+                    <div class="time-slot"><div class="time-label">09:00</div></div>
+                    <div class="time-slot"><div class="time-label">10:00</div></div>
+                    <div class="time-slot"><div class="time-label">11:00</div></div>
+                    <div class="time-slot"><div class="time-label">12:00</div></div>
+                    <div class="time-slot"><div class="time-label">13:00</div></div>
+                    <div class="time-slot"><div class="time-label">14:00</div></div>
+                    <div class="time-slot"><div class="time-label">15:00</div></div>
+                    <div class="time-slot"><div class="time-label">16:00</div></div>
+                    <div class="time-slot"><div class="time-label">17:00</div></div>
+                    <div class="time-slot"><div class="time-label">18:00</div></div>
+                    <div class="time-slot"><div class="time-label">19:00</div></div>
+                    <div class="time-slot"><div class="time-label">20:00</div></div>
+                    <div class="time-slot"><div class="time-label">21:00</div></div>
+                    
+                    <div class="event bg-peacock" style="top: 60px; height: 60px; left: 70px; right: 20px;">
+                        <div class="event-title">Daily Standup - Tu Boleto</div>
+                        <div class="event-time">09:00 - 10:00</div>
+                    </div>
+                    <div class="event bg-grape" style="top: 150px; height: 90px; left: 70px; right: 20px;">
+                        <div class="event-title">Desarrollo Angular & Native Federation</div>
+                        <div class="event-time">10:30 - 12:00</div>
+                    </div>
+                    <div class="event bg-sage" style="top: 300px; height: 60px; left: 70px; right: 20px;">
+                        <div class="event-title">Almuerzo</div>
+                        <div class="event-time">13:00 - 14:00</div>
+                    </div>
+                    <div class="event bg-tomato" style="top: 420px; height: 60px; left: 70px; right: 20px;">
+                        <div class="event-title">Mantenimiento Chevrolet Onix</div>
+                        <div class="event-time">15:00 - 16:00</div>
+                    </div>
+                    <div class="event bg-flamingo" style="top: 660px; height: 120px; left: 70px; right: 20px;">
+                        <div class="event-title">Entrenamiento Tenis de Mesa</div>
+                        <div class="event-time">19:00 - 21:00</div>
+                    </div>
+                </div>
+                
+                <!-- WEEK VIEW -->
+                <div class="cal-body view-week" id="cal-view-week">
+                    <div class="week-header">
+                        <div class="day-col-header"><span class="day-name">Lun</span><span class="day-number">12</span></div>
+                        <div class="day-col-header"><span class="day-name">Mar</span><span class="day-number">13</span></div>
+                        <div class="day-col-header"><span class="day-name">Mié</span><span class="day-number today">14</span></div>
+                        <div class="day-col-header"><span class="day-name">Jue</span><span class="day-number">15</span></div>
+                        <div class="day-col-header"><span class="day-name">Vie</span><span class="day-number">16</span></div>
+                        <div class="day-col-header"><span class="day-name">Sáb</span><span class="day-number">17</span></div>
+                        <div class="day-col-header"><span class="day-name">Dom</span><span class="day-number">18</span></div>
+                    </div>
+                    <div class="week-grid">
+                        <div class="day-col"><div class="week-event bg-peacock">09:00 Daily</div></div>
+                        <div class="day-col"><div class="week-event bg-peacock">09:00 Daily</div></div>
+                        <div class="day-col">
+                            <div class="week-event bg-peacock">09:00 Daily</div>
+                            <div class="week-event bg-grape">10:30 Dev Angular</div>
+                        </div>
+                        <div class="day-col"><div class="week-event bg-peacock">09:00 Daily</div></div>
+                        <div class="day-col"><div class="week-event bg-peacock">09:00 Daily</div></div>
+                        <div class="day-col"><div class="week-event bg-sage">11:00 Descanso</div></div>
+                        <div class="day-col"><div class="week-event bg-tomato">10:00 Lavar Auto</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: CPU -->
+        <div class="card module-cpu sys-module">
+            <div class="header"><i class="ph ph-cpu"></i> CPU</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#cpuGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="92.5"/>
+                    </svg>
+                    <div class="gauge-text"><div class="gauge-value">15.9<span style="font-size:0.9rem">%</span></div><div class="gauge-label">USO</div></div>
+                </div>
+                <div class="stats-container gauge-stats">
+                    <div class="stat-row"><div class="stat-header"><span class="stat-label">Temperatura</span><span class="stat-val">46.0 °C</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 46%; background: linear-gradient(90deg, var(--cpu-color), #ffeb3b);"></div></div></div>
+                    <div class="stat-row"><div class="stat-header"><span class="stat-label">Velocidad</span><span class="stat-val">4187.1 MHz</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 84%; background: var(--cpu-color);"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: GPU -->
+        <div class="card module-gpu sys-module">
+            <div class="header"><i class="ph ph-graphics-card"></i> GPU</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#gpuGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="104.5"/>
+                    </svg>
+                    <div class="gauge-text"><div class="gauge-value">5.0<span style="font-size:0.9rem">%</span></div><div class="gauge-label">USO</div></div>
+                </div>
+                <div class="stats-container gauge-stats">
+                    <div class="stat-row"><div class="stat-header"><span class="stat-label">Temperatura</span><span class="stat-val">49.0 °C</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 49%; background: linear-gradient(90deg, var(--gpu-color), #ff2a55);"></div></div></div>
+                    <div class="stat-row"><div class="stat-header"><span class="stat-label">VRAM Usada</span><span class="stat-val">3508.0 MB</span></div><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 43%; background: var(--gpu-color);"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: RAM -->
+        <div class="card module-ram sys-module">
+            <div class="header"><i class="ph ph-memory"></i> RAM</div>
+            <div class="top-module-content">
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 50">
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="var(--bar-bg)" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 10 45 A 35 35 0 0 1 90 45" fill="none" stroke="url(#ramGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="110 300" stroke-dashoffset="49.5"/>
+                    </svg>
+                    <div class="gauge-text"><div class="gauge-value">17.4<span style="font-size:0.9rem">GB</span></div><div class="gauge-label">CONSUMO</div></div>
+                </div>
+                <div class="stats-container gauge-stats" style="justify-content: center; align-items: center; padding: 20px;">
+                    <div style="font-size: 1.4rem; font-weight: 700; color: #fff; letter-spacing: 0.05em;">6000 <span style="font-size: 0.9rem; color: var(--text-secondary);">MHz</span></div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">Total: 31.8 GB</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: STORAGE -->
+        <div class="card module-storage sys-module">
+            <div class="header"><i class="ph ph-hard-drives"></i> M.2 NVMe SSD</div>
+            <div class="power-content" style="gap: 12px;">
+                <div class="stat-row">
+                    <div class="stat-header"><span class="stat-label">Espacio</span><span class="stat-val" style="font-size: 0.85rem;">345 GB / 1 TB</span></div>
+                    <div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 34.5%; background: linear-gradient(90deg, #ffffff, #a0a0a5);"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-header"><span class="stat-label">Temperatura</span><span class="stat-val" style="font-size: 0.85rem;">42.0 °C</span></div>
+                    <div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 42%; background: linear-gradient(90deg, #00e5ff, #ff2a55);"></div></div>
+                </div>
+                <div class="stats-container" style="margin-top: 4px; flex-direction: row; justify-content: space-between; padding: 12px 16px;">
+                    <div style="display: flex; flex-direction: column; gap: 2px;"><span class="stat-label" style="font-size: 0.7rem;">Lectura</span><span class="stat-val" style="font-size: 0.95rem;">145 MB/s</span></div>
+                    <div style="display: flex; flex-direction: column; gap: 2px; text-align: right;"><span class="stat-label" style="font-size: 0.7rem;">Escritura</span><span class="stat-val" style="font-size: 0.95rem;">32 MB/s</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE: POWER -->
+        <div class="card module-power sys-module">
+            <div class="header"><i class="ph ph-lightning"></i> Energía</div>
+            <div class="power-content">
+                <div class="stat-row"><div class="stat-header"><span class="stat-label">Poder CPU</span><span class="stat-val">44.0 W</span></div><div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 44%; background: var(--cpu-color);"></div></div></div>
+                <div class="stat-row"><div class="stat-header"><span class="stat-label">Poder GPU</span><span class="stat-val">31.0 W</span></div><div class="progress-bar-bg" style="height: 6px;"><div class="progress-bar-fill" style="width: 31%; background: var(--gpu-color);"></div></div></div>
+                <div class="fan-row"><i class="ph ph-fan fan-icon"></i><div style="display: flex; flex-direction: column;"><span class="stat-label" style="font-size: 0.8rem;">SYS Fan 2</span><span class="stat-val" style="font-size: 1.1rem;">1320 <span style="font-size: 0.7rem; font-weight: 400; opacity: 0.7;">RPM</span></span></div></div>
+            </div>
+        </div>
+
+        <!-- MODULE: NETWORK -->
+        <div class="card module-network sys-module">
+            <div class="header"><i class="ph ph-wifi-high"></i> Ethernet</div>
+            <div class="net-content">
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(0,255,135,0.1); color: var(--cpu-color);"><i class="ph ph-download-simple"></i></div>
+                    <div><div class="stat-label">Descarga</div><div class="net-val-text">0.0 <span style="font-size: 0.7rem; color: var(--text-secondary);">Mbps</span></div></div>
+                </div>
+                <div class="net-stat-box">
+                    <div class="net-icon" style="background: rgba(208,61,255,0.1); color: var(--ram-color);"><i class="ph ph-upload-simple"></i></div>
+                    <div><div class="stat-label">Subida</div><div class="net-val-text">0.0 <span style="font-size: 0.7rem; color: var(--text-secondary);">Mbps</span></div></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- 1. SIDE DOCK NAVIGATION & FULLSCREEN --- */
+        const dashboard = document.getElementById('main-dashboard');
+        const dockBtns = document.querySelectorAll('.dock-btn[data-target]');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        dockBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                dockBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                dashboard.setAttribute('data-mode', btn.getAttribute('data-target'));
+            });
+        });
+
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+                btnFullscreen.querySelector('i').classList.replace('ph-corners-out', 'ph-corners-in');
+                btnFullscreen.querySelector('span').textContent = "Salir";
+            } else {
+                document.exitFullscreen();
+                btnFullscreen.querySelector('i').classList.replace('ph-corners-in', 'ph-corners-out');
+                btnFullscreen.querySelector('span').textContent = "Full";
+            }
+        });
+
+        /* --- 2. INTERVAL SELECTOR --- */
+        const intervalBtns = document.querySelectorAll('#interval-selector .seg-btn');
+        let currentSystemInterval = 1000;
+
+        intervalBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                intervalBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentSystemInterval = parseInt(e.target.getAttribute('data-val'));
+                console.log(`Intervalo de actualización: ${currentSystemInterval}ms`);
+            });
+        });
+
+        /* --- 3. GOOGLE CALENDAR TOGGLE --- */
+        const btnCalDay = document.getElementById('btn-cal-day');
+        const btnCalWeek = document.getElementById('btn-cal-week');
+        const viewDay = document.getElementById('cal-view-day');
+        const viewWeek = document.getElementById('cal-view-week');
+
+        btnCalDay.addEventListener('click', () => {
+            btnCalDay.classList.add('active'); btnCalWeek.classList.remove('active');
+            viewDay.style.display = 'flex'; viewWeek.style.display = 'none';
+        });
+
+        btnCalWeek.addEventListener('click', () => {
+            btnCalWeek.classList.add('active'); btnCalDay.classList.remove('active');
+            viewWeek.style.display = 'flex'; viewDay.style.display = 'none';
+        });
+
+        /* --- 4. LIVE CLOCK & TIMESTAMP --- */
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours().toString().padStart(2, '0');
+            let minutes = now.getMinutes().toString().padStart(2, '0');
+            let seconds = now.getSeconds().toString().padStart(2, '0');
+            const timeString = `${hours}:${minutes}:${seconds}`;
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            
+            document.getElementById('clock-time').textContent = timeString;
+            document.getElementById('clock-date').textContent = now.toLocaleDateString('es-ES', options);
+            
+            let y = now.getFullYear(); let m = (now.getMonth() + 1).toString().padStart(2, '0'); let d = now.getDate().toString().padStart(2, '0');
+            document.getElementById('cam-timestamp').textContent = `${y}-${m}-${d} ${timeString}`;
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        /* --- 5. POMODORO LOGIC --- */
+        let focusTime = 20 * 60, restTime = 5 * 60, timeRemaining = focusTime, isRunning = false, timerInterval;
+        const timeDisplay = document.getElementById('time-display');
+
+        function formatTime(sec) { return `${Math.floor(sec/60).toString().padStart(2,'0')}:${(sec%60).toString().padStart(2,'0')}`; }
+        function tick() { if(timeRemaining > 0) { timeRemaining--; timeDisplay.textContent = formatTime(timeRemaining); } }
+        
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+            const icon = document.getElementById('icon-play-pause');
+            if (isRunning) { clearInterval(timerInterval); isRunning = false; icon.classList.replace('ph-pause', 'ph-play'); } 
+            else { timerInterval = setInterval(tick, 1000); isRunning = true; icon.classList.replace('ph-play', 'ph-pause'); }
+        });
+
+        window.onload = () => document.getElementById('cal-view-day').scrollTop = 40;
+    </script>
+</body>
+</html>

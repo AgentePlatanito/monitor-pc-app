@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
-import { CornersIn, CornersOut } from '@phosphor-icons/react';
+import { useCallback, useEffect, useState } from 'react';
 
 // Safari (desktop + iPadOS) only exposes the Fullscreen API behind the
 // `webkit` prefix. iPhone Safari has no document-level Fullscreen API at
-// all (only `<video>` elements support webkitEnterFullscreen), so this
-// resolves to `undefined` there and the toggle hides itself.
+// all (only `<video>` elements support webkitEnterFullscreen), so
+// `isSupported` is false there and callers should hide their control.
 type PrefixedFullscreenDocument = Document & {
   webkitFullscreenElement?: Element | null;
   webkitExitFullscreen?: () => Promise<void> | void;
@@ -23,7 +22,7 @@ function isFullscreenSupported() {
   return Boolean(el.requestFullscreen || el.webkitRequestFullscreen);
 }
 
-function FullscreenToggle() {
+export function useFullscreen(): { isSupported: boolean; isFullscreen: boolean; toggle: () => void } {
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(getFullscreenElement()));
 
   useEffect(() => {
@@ -36,13 +35,7 @@ function FullscreenToggle() {
     };
   }, []);
 
-  if (!isFullscreenSupported()) {
-    // No fullscreen API available at all (e.g. iPhone Safari). Nothing this
-    // button could do would work, so don't show a control that appears broken.
-    return null;
-  }
-
-  const toggleFullscreen = () => {
+  const toggle = useCallback(() => {
     const doc = document as PrefixedFullscreenDocument;
     const el = document.documentElement as PrefixedFullscreenElement;
 
@@ -55,19 +48,7 @@ function FullscreenToggle() {
         // Fullscreen can be denied (e.g. no user gesture); ignore.
       });
     }
-  };
+  }, []);
 
-  return (
-    <button
-      type="button"
-      className="fullscreen-toggle"
-      onClick={toggleFullscreen}
-      aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-      title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-    >
-      {isFullscreen ? <CornersIn /> : <CornersOut />}
-    </button>
-  );
+  return { isSupported: isFullscreenSupported(), isFullscreen, toggle };
 }
-
-export default FullscreenToggle;

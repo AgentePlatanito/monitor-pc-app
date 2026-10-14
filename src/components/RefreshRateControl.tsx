@@ -1,4 +1,4 @@
-import { ArrowClockwise } from '@phosphor-icons/react';
+import { ArrowClockwise, ClockClockwise } from '@phosphor-icons/react';
 import { REFRESH_RATE_OPTIONS } from '../constants/refreshRate';
 
 interface RefreshRateControlProps {
@@ -7,17 +7,22 @@ interface RefreshRateControlProps {
   onManualRefresh: () => void;
 }
 
+// Sensor polling interval, shown inside the clock card in System mode
 function RefreshRateControl({ value, onChange, onManualRefresh }: RefreshRateControlProps) {
   return (
-    <div className="refresh-rate-control" role="group" aria-label="Tiempo de Refresco">
-      <span className="refresh-rate-label">Tiempo de Refresco:</span>
-      <div className="refresh-rate-options">
+    <div className="sys-interval-control" role="group" aria-label="Refresh rate">
+      <div className="sys-interval-label">
+        <ClockClockwise />
+        Refresh:
+      </div>
+      <div className="segmented-control">
         {REFRESH_RATE_OPTIONS.map((option) => (
           <button
             key={option.label}
             type="button"
-            className={`refresh-rate-option${value === option.value ? ' active' : ''}`}
+            className={`seg-btn${value === option.value ? ' active' : ''}`}
             onClick={() => onChange(option.value)}
+            aria-pressed={value === option.value}
           >
             {option.label}
           </button>
@@ -28,8 +33,8 @@ function RefreshRateControl({ value, onChange, onManualRefresh }: RefreshRateCon
           type="button"
           className="refresh-rate-manual-btn"
           onClick={onManualRefresh}
-          aria-label="Actualizar ahora"
-          title="Actualizar ahora"
+          aria-label="Refresh now"
+          title="Refresh now"
         >
           <ArrowClockwise />
         </button>
