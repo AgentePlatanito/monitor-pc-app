@@ -47,7 +47,7 @@ function NetworkCard({ metrics, onCameraClick }: NetworkCardProps) {
           icon={<DownloadSimple />}
           iconBackground="rgba(0, 255, 135, 0.1)"
           iconColor="var(--cpu-color)"
-          label="Download Rate"
+          label="Download"
           value={metrics.downloadMbps}
           unit="Mbps"
         />
@@ -55,13 +55,13 @@ function NetworkCard({ metrics, onCameraClick }: NetworkCardProps) {
           icon={<UploadSimple />}
           iconBackground="rgba(208, 61, 255, 0.1)"
           iconColor="var(--ram-color)"
-          label="Upload Rate"
+          label="Upload"
           value={metrics.uploadMbps}
           unit="Mbps"
         />
         <button type="button" className="toggle-btn btn-camera" onClick={onCameraClick}>
           <VideoCamera />
-          View Security Camera
+          View Camera
         </button>
       </div>
     </div>

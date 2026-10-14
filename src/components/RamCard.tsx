@@ -14,7 +14,7 @@ function RamCard({ metrics }: RamCardProps) {
     <div className="card module-ram">
       <div className="header">
         <Memory />
-        RAM Memory
+        RAM
       </div>
       <div className="top-module-content">
         <Gauge value={metrics.usedGB} max={metrics.totalGB} gradientId="ramGrad" label="CONSUMED" unit="GB" />
@@ -22,7 +22,7 @@ function RamCard({ metrics }: RamCardProps) {
           <div className="ram-available">
             {animatedAvailableGB.toFixed(1)} <span className="ram-available-unit">GB available</span>
           </div>
-          <div className="ram-total">Total Capacity: {metrics.totalGB.toFixed(1)} GB</div>
+          <div className="ram-total">Total: {metrics.totalGB.toFixed(1)} GB</div>
         </div>
       </div>
     </div>

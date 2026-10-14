@@ -44,12 +44,16 @@ function ClockCard({ onPomodoroClick, pomodoro }: ClockCardProps) {
         <Clock />
         Date & Time
       </div>
-      <div className="clock-content">
-        <div className="clock-time">{formatTime(now)}</div>
-        <div className="clock-date">{now.toLocaleDateString('en-US', DATE_FORMAT)}</div>
-        <button type="button" className="pomodoro-btn" onClick={onPomodoroClick}>
-          {pomodoroButtonLabel(pomodoro)}
-        </button>
+      <div className="clock-wrapper">
+        <div className="clock-left">
+          <div className="clock-time">{formatTime(now)}</div>
+        </div>
+        <div className="clock-right">
+          <div className="clock-date">{now.toLocaleDateString('en-US', DATE_FORMAT)}</div>
+          <button type="button" className="pomodoro-btn" onClick={onPomodoroClick}>
+            {pomodoroButtonLabel(pomodoro)}
+          </button>
+        </div>
       </div>
     </div>
   );

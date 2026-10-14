@@ -40,7 +40,8 @@ body,
 }
 
 /* Module placements: 1 column on mobile, 2 on tablet / small desktop, and
-   the mockup's 4x2 ultrawide grid (optimized for 1920x720) from 1400px up */
+   the mockup v4's 20-column ultrawide grid (optimized for 1920x720) from
+   1400px up: Clock / CPU / GPU at 8/6/6 on top, five equal 4-span modules below */
 @media (min-width: 640px) {
   .dashboard {
     grid-template-columns: repeat(2, 1fr);
@@ -55,7 +56,7 @@ body,
 
 @media (min-width: 1400px) {
   .dashboard {
-    grid-template-columns: 320px 1fr 1fr 320px;
+    grid-template-columns: repeat(20, 1fr);
     grid-template-rows: repeat(2, 1fr);
   }
 
@@ -64,35 +65,35 @@ body,
   }
 
   .module-clock {
-    grid-column: 1;
+    grid-column: 1 / span 8;
     grid-row: 1;
   }
-  .module-weather {
-    grid-column: 1;
-    grid-row: 2;
-  }
   .module-cpu {
-    grid-column: 2;
+    grid-column: 9 / span 6;
     grid-row: 1;
   }
   .module-gpu {
-    grid-column: 3;
+    grid-column: 15 / span 6;
     grid-row: 1;
   }
-  .module-storage {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .module-power {
-    grid-column: 3;
+  .module-weather {
+    grid-column: 1 / span 4;
     grid-row: 2;
   }
   .module-ram {
-    grid-column: 4;
-    grid-row: 1;
+    grid-column: 5 / span 4;
+    grid-row: 2;
+  }
+  .module-storage {
+    grid-column: 9 / span 4;
+    grid-row: 2;
+  }
+  .module-power {
+    grid-column: 13 / span 4;
+    grid-row: 2;
   }
   .module-network {
-    grid-column: 4;
+    grid-column: 17 / span 4;
     grid-row: 2;
   }
 }
@@ -197,7 +198,7 @@ body,
 
 /* Narrower, centered box under a gauge */
 .gauge-stats {
-  width: 82%;
+  width: 85%;
   margin: 0 auto;
 }
 
@@ -273,7 +274,7 @@ body,
   padding-bottom: 8px;
 }
 
-/* Read | Temperature | Write in one horizontal box */
+/* Read | Write in one horizontal box */
 .storage-io {
   flex-direction: row;
   justify-content: space-between;
@@ -289,15 +290,11 @@ body,
 }
 
 .storage-io-item .stat-label {
-  font-size: 0.8rem;
+  font-size: 0.7rem;
 }
 
 .storage-io-item .stat-val {
-  font-size: 1.1rem;
-}
-
-.storage-io-center {
-  text-align: center;
+  font-size: 0.95rem;
 }
 
 .storage-io-right {
@@ -369,14 +366,23 @@ body,
   font-size: 0.9rem;
 }
 
-/* Date & Time Module */
-.clock-content {
+/* Date & Time Module: compact column by default (tablet, mobile and the
+   Pomodoro / camera 320px column); the ultrawide dashboard lays it out in a
+   row (see the 1400px clock block below) */
+.clock-wrapper {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   flex: 1;
   padding-top: 20px;
+}
+
+.clock-left,
+.clock-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .clock-time {
@@ -400,7 +406,7 @@ body,
 }
 
 .pomodoro-btn {
-  margin-top: 24px;
+  margin-top: 12px;
   padding: 10px 22px;
   border-radius: 20px;
   background: linear-gradient(135deg, rgba(255, 99, 71, 0.25), rgba(220, 20, 60, 0.15));
@@ -523,11 +529,11 @@ body,
   margin-top: 24px;
 }
 
-/* Bottom-row modules line up with the 82% stats boxes of the top row */
+/* Bottom-row modules: content centered at 90% of the card width, like the mockup v4 */
 .minimal-list,
 .power-content,
 .net-content {
-  width: 82%;
+  width: 90%;
   margin-inline: auto;
 }
 
@@ -1388,6 +1394,35 @@ body,
   }
 }
 
+/* Ultrawide dashboard only: horizontal clock with the large glowing time on
+   the left and date + Pomodoro button on the right. The Pomodoro / camera
+   320px column keeps the compact column layout above. */
+@media (min-width: 1400px) {
+  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-wrapper {
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+  }
+
+  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-time {
+    font-size: clamp(4.5rem, 5.4vw, 6.5rem);
+    margin-bottom: 0;
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.25));
+  }
+
+  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-date {
+    font-size: 1.4rem;
+  }
+
+  .dashboard:not(.pomodoro-mode):not(.camera-mode) .clock-right {
+    gap: 16px;
+  }
+
+  .dashboard:not(.pomodoro-mode):not(.camera-mode) .pomodoro-btn {
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .app-header {
     padding: 4px 14px;
@@ -1398,7 +1433,7 @@ body,
   }
 }
 
-/* Ultrawide 4x2 layout (optimized for 1920x720): header + grid are locked to
+/* Ultrawide 20-column layout (optimized for 1920x720): header + grid are locked to
    the viewport height with no scrolling, and modules use the mockup's fixed
    sizes. Kept at the end so it overrides the base module styles above. */
 @media (min-width: 1400px) {
