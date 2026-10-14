@@ -31,7 +31,7 @@ function WeatherCard({ weather }: WeatherCardProps) {
         <div className="weather-extra-grid">
           <div className="weather-stat">
             <Drop weight="fill" className="weather-stat-icon weather-stat-icon--humidity" />
-            <span>{Math.round(data.humidityPercent)}% Hum</span>
+            <span>{Math.round(data.humidityPercent)}%</span>
           </div>
           <div className="weather-stat">
             <Wind className="weather-stat-icon weather-stat-icon--wind" />
@@ -39,11 +39,11 @@ function WeatherCard({ weather }: WeatherCardProps) {
           </div>
           <div className="weather-stat">
             <CloudRain weight="fill" className="weather-stat-icon weather-stat-icon--rain" />
-            <span>{Math.round(data.precipitationProbabilityPercent)}% Rain</span>
+            <span>{Math.round(data.precipitationProbabilityPercent)}%</span>
           </div>
           <div className="weather-stat">
             <Thermometer className="weather-stat-icon weather-stat-icon--feels" />
-            <span>Feels {Math.round(data.apparentTemperatureC)}°C</span>
+            <span>{Math.round(data.apparentTemperatureC)}°C</span>
           </div>
         </div>
       </div>

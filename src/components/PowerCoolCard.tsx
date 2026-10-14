@@ -14,11 +14,11 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
     <div className="card module-power">
       <div className="header">
         <Lightning />
-        Power & Cool
+        Power & Cooling
       </div>
       <div className="power-content">
         <StatBar
-          label="CPU Pwr"
+          label="CPU Power"
           value={metrics.cpuPowerW}
           unit="W"
           percent={metrics.cpuPowerW}
@@ -26,7 +26,7 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
           barHeight={6}
         />
         <StatBar
-          label="GPU Pwr"
+          label="GPU Power"
           value={metrics.gpuPowerW}
           unit="W"
           percent={metrics.gpuPowerW}

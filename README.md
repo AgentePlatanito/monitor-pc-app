@@ -5,7 +5,7 @@ Un dashboard de monitorización de sistema elegante y minimalista, construido co
 ## ✨ Características Principales
 
 *   **Diseño Liquid Glass:** Tarjetas translúcidas con desenfoque de fondo avanzado (`backdrop-filter`), biseles 3D sutiles y sombras de alto contraste adaptadas para un entorno Dark Mode.
-*   **CSS Grid Avanzado:** Distribución simétrica de módulos (CPU, GPU, RAM, Almacenamiento, Energía) que asegura proporciones perfectas en una cuadrícula de 6 columnas.
+*   **CSS Grid Avanzado:** En pantallas ultrawide (≥1400px) los módulos se distribuyen en una cuadrícula de 20 columnas: Reloj, CPU y GPU arriba (spans 8/6/6, es decir 40/30/30), y Clima, RAM, Almacenamiento, Energía y Red abajo, al 20% cada uno (spans de 4). La referencia de diseño vigente es `resources/liquid_glass_dashboard_4.html`.
 *   **Gráficos SVG Nativos:** Velocímetros (Gauges) y gráficos de anillo (Donut charts) construidos puramente con SVG para máxima resolución y rendimiento sin librerías pesadas.
 *   **Iconografía Minimalista:** Integración con [Phosphor Icons](https://phosphoricons.com/) para una apariencia limpia y profesional.
 *   **Animaciones Fluidas:** Barras de progreso dinámicas y animaciones de rotación infinita para los ventiladores del sistema.
