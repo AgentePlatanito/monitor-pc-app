@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { calendarPlugin } from './server/calendarPlugin.ts'
 import { ptzPlugin } from './server/ptzPlugin.ts'
 
 // Only go2rtc's WebRTC signaling route is forwarded; the rest of its API
@@ -12,17 +13,20 @@ const go2rtcProxy = {
 }
 
 // https://vite.dev/config/
-// ptzPlugin reads the camera credentials (no VITE_ prefix) in Node only;
-// they never reach the client bundle.
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), ptzPlugin(loadEnv(mode, process.cwd(), ''))],
-  server: {
-    host: true, // expose on the local network (0.0.0.0), not just localhost
-    proxy: go2rtcProxy,
-  },
-  preview: {
-    host: true,
-    port: 4173,
-    proxy: go2rtcProxy,
-  },
-}))
+// ptzPlugin and calendarPlugin read their credentials (no VITE_ prefix) in
+// Node only; they never reach the client bundle.
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    plugins: [react(), ptzPlugin(env), calendarPlugin(env)],
+    server: {
+      host: true, // expose on the local network (0.0.0.0), not just localhost
+      proxy: go2rtcProxy,
+    },
+    preview: {
+      host: true,
+      port: 4173,
+      proxy: go2rtcProxy,
+    },
+  }
+})
