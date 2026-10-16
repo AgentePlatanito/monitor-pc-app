@@ -30,6 +30,18 @@
   --cal-grape-border: #8e24aa;
   --cal-sage: rgba(51, 182, 121, 0.2);
   --cal-sage-border: #33b679;
+  --cal-lavender: rgba(121, 134, 203, 0.2);
+  --cal-lavender-border: #7986cb;
+  --cal-banana: rgba(246, 191, 38, 0.2);
+  --cal-banana-border: #f6bf26;
+  --cal-tangerine: rgba(244, 81, 30, 0.2);
+  --cal-tangerine-border: #f4511e;
+  --cal-graphite: rgba(97, 97, 97, 0.2);
+  --cal-graphite-border: #616161;
+  --cal-blueberry: rgba(63, 81, 181, 0.2);
+  --cal-blueberry-border: #3f51b5;
+  --cal-basil: rgba(11, 128, 67, 0.2);
+  --cal-basil-border: #0b8043;
 }
 
 * {
