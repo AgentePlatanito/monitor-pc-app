@@ -61,8 +61,8 @@ export function buildAuthUrl(params: {
     response_type: 'code',
     scope: LOCALHOST_SCOPES,
     access_type: 'offline',
-    // Without consent Google does not hand out a new refresh token, and the
-    // token only lives in memory, so every startup needs a fresh one.
+    // Without consent Google does not hand out a new refresh token on a
+    // repeated sign-in.
     prompt: 'consent',
     state: params.state,
     code_challenge: params.codeChallenge,
@@ -161,54 +161,6 @@ export function decodeIdToken(idToken: string, clientId: string, now = Date.now(
     email: claims.email,
     emailVerified: claims.email_verified === true || claims.email_verified === 'true',
   };
-}
-
-const DEVICE_CODE_ENDPOINT = 'https://oauth2.googleapis.com/device/code';
-const DEVICE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code';
-// The device flow only proves identity: Google does not allow calendar scopes on it.
-const DEVICE_SCOPES = 'openid email';
-
-export interface DeviceCodeResponse {
-  device_code: string;
-  user_code: string;
-  verification_url: string;
-  expires_in: number;
-  interval: number;
-}
-
-export async function requestDeviceCode(clientId: string): Promise<DeviceCodeResponse> {
-  const body = (await postOAuthForm(DEVICE_CODE_ENDPOINT, {
-    client_id: clientId,
-    scope: DEVICE_SCOPES,
-  })) as Partial<DeviceCodeResponse>;
-  if (
-    typeof body.device_code !== 'string' ||
-    typeof body.user_code !== 'string' ||
-    typeof body.verification_url !== 'string' ||
-    typeof body.expires_in !== 'number'
-  ) {
-    throw new GoogleOAuthError('Google returned an invalid device code');
-  }
-  return { ...body, interval: typeof body.interval === 'number' ? body.interval : 5 } as DeviceCodeResponse;
-}
-
-/**
- * Polls the device flow once. While the user has not finished, throws
- * GoogleOAuthError with code "authorization_pending", "slow_down",
- * "access_denied" or "expired_token".
- */
-export async function pollDeviceToken(params: {
-  clientId: string;
-  clientSecret: string;
-  deviceCode: string;
-}): Promise<TokenResponse> {
-  const body = await postOAuthForm(TOKEN_ENDPOINT, {
-    client_id: params.clientId,
-    client_secret: params.clientSecret,
-    device_code: params.deviceCode,
-    grant_type: DEVICE_GRANT_TYPE,
-  });
-  return asTokenResponse(body);
 }
 
 export function hasScope(grantedScope: string | undefined, scope: string): boolean {

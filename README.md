@@ -13,7 +13,7 @@ Un dashboard de monitorización de sistema elegante y minimalista, construido co
 
     Entre 640 y 1399px la cuadrícula tiene 2 columnas, y por debajo de 640px, 1. La referencia de diseño vigente es `resources/liquid_glass_calendar.html`.
 *   **Reloj con clima integrado:** El reloj aparece en todos los modos con el clima actual (ícono, °C, descripción y ubicación). En Home suma humedad, viento, lluvia y sensación térmica. En System incluye abajo el selector de intervalo de refresco ("Refresh:") y el aviso "Disconnected" si LibreHardwareMonitor no responde.
-*   **Calendario (maquetación):** Card en Home con vista **Day** (franjas de 00:00 a 23:00, abre en la hora actual) y **Week** (lunes a domingo, hoy resaltado). Por ahora usa eventos de ejemplo (`src/services/calendarMock.ts`); la integración con Google Calendar va en un spec aparte.
+*   **Google Calendar:** Card en Home con vista **Day** (franjas de 00:00 a 23:00, eventos de todo el día arriba, superposiciones lado a lado y línea de hora actual) y **Week** (lunes a domingo, hoy resaltado). Muestra los eventos de los calendarios visibles de tu cuenta de Google, solo desde la PC (`localhost`). Ver [Google Calendar](#-google-calendar).
 *   **Gráficos SVG Nativos:** Velocímetros (Gauges) y gráficos de anillo (Donut charts) construidos puramente con SVG para máxima resolución y rendimiento sin librerías pesadas.
 *   **Iconografía Minimalista:** Integración con [Phosphor Icons](https://phosphoricons.com/) para una apariencia limpia y profesional.
 *   **Animaciones Fluidas:** Barras de progreso dinámicas y animaciones de rotación infinita para los ventiladores del sistema.
@@ -145,6 +145,44 @@ Si falta `CAMERA_IP` o `CAMERA_VERIFICATION_CODE`, las rutas `/api/ptz/*` respon
 Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el zoom del navegador).
 
 > ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede mover la cámara, igual que puede ver el video. No expongas el puerto de Vite fuera de la red local.
+
+## 📅 Google Calendar
+
+La card de calendario de Home lee los eventos de la semana de los calendarios **visibles** en tu Google Calendar (incluidos los suscritos). El servidor de Vite (`server/calendarPlugin.ts`) guarda el acceso; el navegador nunca ve las credenciales.
+
+**Solo funciona en la PC.** El login y los eventos solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). Desde otro dispositivo de la LAN, o desde `http://127.0.0.1`, la card muestra *"Google Calendar is only available on the PC"*.
+
+### 1. Google Cloud
+
+1. Crea un proyecto en [Google Cloud Console](https://console.cloud.google.com/) y habilita la **Google Calendar API**.
+2. Configura la pantalla de consentimiento como **External**, agrega el scope `.../auth/calendar.readonly` y publícala en **In production**. Con "Testing", Google vence el acceso a los 7 días. Para uso personal no hace falta verificarla: al iniciar sesión aparece el aviso "Google hasn't verified this app", que puedes saltar.
+3. Crea un cliente OAuth de tipo **Web application** con estos redirect URIs:
+   - `http://localhost:5173/api/calendar/auth/callback`
+   - `http://localhost:4173/api/calendar/auth/callback`
+
+### 2. Variables en `.env`
+
+```env
+GOOGLE_WEB_CLIENT_ID=...
+GOOGLE_WEB_CLIENT_SECRET=...
+GOOGLE_ALLOWED_EMAIL=tu-cuenta@gmail.com
+CALENDAR_TOKEN_SECRET=...
+```
+
+`CALENDAR_TOKEN_SECRET` debe tener al menos 32 caracteres. Genera uno con:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Si falta alguna, la card muestra "Google Calendar is not configured" y el resto de la app funciona igual.
+
+### 3. Uso
+
+- En la PC, abre `http://localhost:4173` y pulsa **Sign in with Google** con la cuenta de `GOOGLE_ALLOWED_EMAIL`. Otra cuenta se rechaza.
+- El acceso queda guardado en `.calendar-token`, en la raíz del proyecto (cifrado con `CALENDAR_TOKEN_SECRET` e ignorado por git). **Sobrevive reinicios:** después de `stop-all.bat` + `start-all.bat` no hay que volver a iniciar sesión.
+- Para desconectar: botón **Sign out** en la card, o borrar `.calendar-token`. Si cambias `CALENDAR_TOKEN_SECRET` o revocas el acceso desde tu cuenta de Google, la card vuelve a pedir login.
+- Los eventos se recargan al entrar a Home, cada hora y con el botón de refresco.
 
 ## 🎨 Estructura del Diseño (Módulos)
 

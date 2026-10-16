@@ -15,7 +15,6 @@ export interface CalendarEvent {
 export type CalendarViewMode = 'day' | 'week';
 
 export type CalendarStatus =
-  | 'loading' | 'not-configured' | 'signed-out'
-  | 'device-pending' | 'needs-connection' | 'ready';
+  | 'loading' | 'not-configured' | 'local-only' | 'signed-out' | 'ready';
 
-export type CalendarNotice = 'denied' | 'scope' | 'error' | 'expired';
+export type CalendarNotice = 'denied' | 'scope' | 'error';

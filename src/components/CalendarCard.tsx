@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowClockwise, CalendarBlank, CloudSlash, SignOut } from '@phosphor-icons/react';
+import { ArrowClockwise, CalendarBlank, CloudSlash, Lock, SignOut } from '@phosphor-icons/react';
 import { CALENDAR_NOW_TICK_MS, HOUR_HEIGHT_PX, MIN_EVENT_HEIGHT_PX } from '../constants/calendar';
 import { useGoogleCalendar, type GoogleCalendarState } from '../hooks/useGoogleCalendar';
 import { eventsForDay, layoutDayEvents, type PositionedEvent } from '../services/calendarLayout';
@@ -13,7 +13,6 @@ const NOTICE_TEXT: Record<CalendarNotice, string> = {
   denied: "This Google account isn't allowed",
   scope: "Calendar permission wasn't granted",
   error: 'Sign-in failed',
-  expired: 'Code expired',
 };
 
 function pad(value: number): string {
@@ -218,6 +217,16 @@ function CalendarStateBody({ calendar }: { calendar: GoogleCalendarState }) {
           <p className="cal-state-hint">Fill the GOOGLE_* variables in .env</p>
         </div>
       );
+    case 'local-only': {
+      const { port } = window.location;
+      return (
+        <div className="cal-state">
+          <Lock className="cal-state-icon" />
+          <p>Google Calendar is only available on the PC</p>
+          <p className="cal-state-hint">Open http://localhost{port ? `:${port}` : ''} on the PC to see your events</p>
+        </div>
+      );
+    }
     case 'signed-out':
       return (
         <div className="cal-state">
@@ -225,35 +234,6 @@ function CalendarStateBody({ calendar }: { calendar: GoogleCalendarState }) {
           <button type="button" className="cal-state-btn" onClick={calendar.signIn}>
             Sign in with Google
           </button>
-        </div>
-      );
-    case 'device-pending':
-      return (
-        <div className="cal-state">
-          <p>
-            Go to{' '}
-            <a href={calendar.deviceCode?.verificationUrl} target="_blank" rel="noreferrer">
-              {calendar.deviceCode?.verificationUrl}
-            </a>{' '}
-            and enter
-          </p>
-          <div className="cal-device-code">{calendar.deviceCode?.userCode}</div>
-          <button type="button" className="cal-state-btn" onClick={calendar.cancelDeviceFlow}>
-            Cancel
-          </button>
-        </div>
-      );
-    case 'needs-connection':
-      return (
-        <div className="cal-state">
-          <NoticeText notice={calendar.notice} />
-          {calendar.canConnect ? (
-            <button type="button" className="cal-state-btn" onClick={calendar.signIn}>
-              Connect Google Calendar
-            </button>
-          ) : (
-            <p className="cal-state-hint">Open the dashboard on the PC (localhost) to connect Google Calendar</p>
-          )}
         </div>
       );
     case 'ready':
@@ -284,7 +264,7 @@ function useNow(): Date {
 }
 
 // Events of the visible Google calendars (spec 13), read through the Vite
-// server and shown only to signed-in browsers. `now` ticks every minute: on a
+// server and shown only on localhost (other origins get a message). `now` ticks every minute: on a
 // new day the title, Week's "today" and Day's events follow, and on a new
 // week the hook loads that week's events.
 function CalendarCard() {

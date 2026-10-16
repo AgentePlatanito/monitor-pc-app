@@ -1,18 +1,29 @@
 # 13 — Integración de Google Calendar con login de Google
 
-**Estado:** Aprobado
+**Estado:** Hecho (revisado 2026-10-16)
 **Depende de:** SPEC 12
 **Fecha:** 2026-10-14
 
-**Objetivo:** Reemplazar los eventos mock de `CalendarCard` por los de los calendarios visibles de la cuenta personal de Google, leídos por el servidor de Vite y entregados solo a navegadores que iniciaron sesión con Google con el email permitido.
+**Objetivo:** Reemplazar los eventos mock de `CalendarCard` por los de los calendarios visibles de la cuenta personal de Google. El login y los eventos solo funcionan desde la PC (`localhost`), y la sesión queda guardada en disco para que sobreviva reinicios de la app.
+
+## Revisión 2026-10-16
+
+La primera versión (commit `fbe8802`) no convenció al usuario:
+
+- Había que iniciar sesión de nuevo cada vez que se corría `scripts\start-all.bat`, porque el refresh token vivía solo en memoria.
+- El flujo de dispositivo para la LAN agregaba un segundo cliente OAuth, una cookie de sesión y 2 estados más en la card.
+
+Cambios de esta revisión:
+
+- **El login y los eventos son solo de localhost.** Desde una IP (LAN o `127.0.0.1`) la card muestra un mensaje y no hay login ni eventos.
+- **El refresh token se guarda en disco**, cifrado, en un archivo ignorado por git. Al reiniciar la app el calendario sigue conectado.
+- **Se elimina** el flujo de dispositivo, el cliente OAuth "TVs and Limited Input devices", la cookie `lgm_cal_session` y `server/calendarSession.ts`. La "sesión" pasa a ser el token guardado.
 
 ## Por qué existe este spec
 
 - El SPEC 12 dejó la card maquetada con `getMockCalendarEvents(weekStart)` y difirió la integración real a este spec.
-- El dashboard se sirve a toda la LAN (`vite preview --host`). Los eventos son privados: nadie en la red debe verlos sin probar con Google que es el dueño.
-- Google no permite el login con redirect a una IP de la LAN por `http` (solo `localhost` o dominios públicos con `https`). Por eso hay **dos caminos de login**:
-  - En la PC (`localhost`), login con redirect que además autoriza el calendario.
-  - En otros dispositivos, el **flujo de dispositivo** (código + `google.com/device`), que solo verifica la identidad.
+- El dashboard se sirve a toda la LAN (`vite preview --host`). Los eventos son privados: nadie en la red debe verlos.
+- Google no permite el login con redirect a una IP de la LAN por `http` (solo `localhost` o dominios públicos con `https`). En lugar de un segundo camino de login para la LAN, el calendario queda limitado a la PC.
 - Con datos reales aparecen casos que el mock no generaba: eventos de todo el día, superposiciones y eventos que cruzan medianoche.
 
 ## Alcance
@@ -22,37 +33,41 @@
 - **Plugin de Vite `server/calendarPlugin.ts`** (mismo patrón que `server/ptzPlugin.ts`):
   - Se registra en `configureServer` y `configurePreviewServer`. Funciona igual con `npm run dev` y con `npm run serve`.
   - Lee las credenciales con `loadEnv` (sin prefijo `VITE_`). Nunca llegan al bundle.
-  - Sin dependencias npm nuevas: `fetch` + `node:crypto`.
+  - Sin dependencias npm nuevas: `fetch` + `node:crypto` + `node:fs`.
 - **Variables de entorno (`.env.example`, solo servidor, vacías):**
   - `GOOGLE_WEB_CLIENT_ID=` y `GOOGLE_WEB_CLIENT_SECRET=`: cliente OAuth "Web application". Redirect URIs `http://localhost:5173/api/calendar/auth/callback` y `http://localhost:4173/api/calendar/auth/callback`.
-  - `GOOGLE_DEVICE_CLIENT_ID=` y `GOOGLE_DEVICE_CLIENT_SECRET=`: cliente OAuth "TVs and Limited Input devices", para el flujo de dispositivo.
-  - `GOOGLE_ALLOWED_EMAIL=`: único email que puede ver los eventos.
-  - `CALENDAR_SESSION_SECRET=`: secreto de al menos 32 caracteres para firmar las cookies de sesión.
-  - Si falta cualquiera de las 6, el plugin queda en modo "no configurado" (ver `/status`). La app no se rompe.
-- **Acceso al calendario (lado servidor):**
-  - Scopes del login en localhost: `openid email https://www.googleapis.com/auth/calendar.readonly`, con `access_type=offline`, `prompt=consent`, PKCE S256, `state` y `login_hint=GOOGLE_ALLOWED_EMAIL`.
-  - El **refresh token vive solo en memoria** del proceso de Node. Nada en disco. Al reiniciar la app hay que volver a conectar el calendario desde la PC.
-  - El access token se cachea en memoria hasta 60s antes de vencer y se renueva con el refresh token.
-  - Si Google responde `invalid_grant` al renovar, el servidor olvida el token y vuelve a "calendario no conectado".
-  - Un nuevo login en localhost reemplaza el token anterior.
-  - Solo se guarda el token si el email del `id_token` coincide con `GOOGLE_ALLOWED_EMAIL` (sin distinguir mayúsculas), con `email_verified: true` y si el scope otorgado incluye `calendar.readonly`.
-- **Sesión del navegador:**
-  - Cookie `lgm_cal_session` = `base64url(JSON { email, exp })` + `.` + HMAC-SHA256 con `CALENDAR_SESSION_SECRET`.
-  - Flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/calendar`, `Max-Age` de 30 días. Sin `Secure` porque la LAN es `http`.
-  - Es válida si la firma coincide (`timingSafeEqual`), `exp` no venció y `email` sigue siendo igual a `GOOGLE_ALLOWED_EMAIL`.
-  - Sobrevive reinicios del servidor (la firma depende del secreto del `.env`, no de memoria).
-  - La cookie es por origen: `localhost` y la IP de la LAN son sesiones distintas.
+  - `GOOGLE_ALLOWED_EMAIL=`: única cuenta que puede conectarse.
+  - `CALENDAR_TOKEN_SECRET=`: secreto de al menos 32 caracteres para cifrar el archivo del token.
+  - Se quitan `GOOGLE_DEVICE_CLIENT_ID`, `GOOGLE_DEVICE_CLIENT_SECRET` y `CALENDAR_SESSION_SECRET`.
+  - Si falta cualquiera de las 4, el plugin queda en modo "no configurado" (ver `/status`). La app no se rompe.
+- **Solo localhost:**
+  - Un request es **local** si la IP remota es loopback (`127.0.0.1`, `::1`, `::ffff:127.0.0.1`) **y** el `Host` es `localhost` (con cualquier puerto).
+  - Hace falta el `Host` `localhost` porque es el único redirect URI que acepta Google. Desde `http://127.0.0.1:4173` la card muestra el mismo mensaje que desde la LAN, con el link a `localhost`.
+  - Todas las rutas salvo `/status` responden `403 { error: 'Calendar is only available on localhost' }` si el request no es local.
+- **Token guardado (lado servidor):**
+  - Scopes: `openid email https://www.googleapis.com/auth/calendar.readonly`, con `access_type=offline`, `prompt=consent`, PKCE S256, `state` y `login_hint=GOOGLE_ALLOWED_EMAIL`.
+  - Solo se acepta el login si el email del `id_token` coincide con `GOOGLE_ALLOWED_EMAIL` (sin distinguir mayúsculas), con `email_verified: true` y si el scope otorgado incluye `calendar.readonly`.
+  - Al aceptarlo, el refresh token se guarda en memoria **y** en el archivo `.calendar-token` en la raíz del proyecto:
+    - Contenido: `JSON { v: 1, iv, tag, data }` (base64), donde `data` es `JSON { email, refreshToken, savedAt }` cifrado con AES-256-GCM.
+    - La clave es `scrypt(CALENDAR_TOKEN_SECRET, 'lgm-calendar-token', 32)`.
+    - Se escribe a `.calendar-token.tmp` y se renombra (escritura atómica).
+    - `.calendar-token` y `.calendar-token.tmp` se agregan a `.gitignore`.
+  - Al arrancar el plugin, si hay configuración, se lee el archivo:
+    - Si se descifra bien y `email` coincide con `GOOGLE_ALLOWED_EMAIL`, el calendario queda conectado sin pedir login.
+    - Si no existe, queda desconectado.
+    - Si no se puede descifrar (secreto cambiado o archivo corrupto) o el email no coincide, se registra `[calendar]` en consola y se borra el archivo. Queda desconectado.
+  - El access token vive solo en memoria, se cachea hasta 60s antes de vencer y se renueva con el refresh token.
+  - Si Google responde `invalid_grant` al renovar (token revocado o vencido), se borra el token de memoria y el archivo, y la card vuelve a "Sign in with Google".
+  - Un nuevo login reemplaza el token y el archivo.
 - **Rutas (todas bajo `/api/calendar`):**
 
   | Método y ruta | Quién | Qué hace |
   | --- | --- | --- |
-  | `GET /status` | Cualquiera | `200 { configured, email, calendarConnected, canConnect }`. `email` es el de la sesión válida o `null`. `canConnect` es `true` si el request viene de loopback y el `Host` es `localhost`. |
-  | `GET /auth/start` | Solo `canConnect` | `302` a Google con los scopes de arriba. Guarda `state` → `{ codeVerifier, port }` en memoria por 10 min. Fuera de localhost: `403`. |
-  | `GET /auth/callback` | Solo `canConnect` | Valida `state` y canjea el `code`. Si todo está bien: guarda el token, setea la cookie y hace `302 /`. Si falla: `302 /?calendarAuth=denied\|scope\|error` sin guardar nada. |
-  | `POST /device/start` | Cualquiera | Pide un código a `https://oauth2.googleapis.com/device/code` con scope `openid email`. Guarda `device_code` en memoria bajo un `flowId` aleatorio y responde `{ flowId, userCode, verificationUrl, expiresAt, intervalSec }`. Máximo 5 flujos pendientes: el más viejo se descarta. |
-  | `POST /device/poll` | Cualquiera | Body `{ flowId }`. Consulta el token una vez y responde `{ status: 'pending' \| 'denied' \| 'expired' \| 'ok', intervalSec?, email? }`. En `ok` setea la cookie. Un email distinto del permitido da `denied`. Con `slow_down` se devuelve `pending` con un `intervalSec` mayor. |
-  | `POST /signout` | Cualquiera | Borra la cookie de ese navegador (`Max-Age=0`). `204`. |
-  | `GET /events?start=ISO&end=ISO` | Sesión válida | `200 CalendarEventDto[]`. Sin sesión: `401`. Sin token: `409 { error: 'Calendar not connected' }`. Rango inválido o mayor a 14 días: `400`. Falla de Google o de red: `502 { error }`. No configurado: `503`. |
+  | `GET /status` | Cualquiera | `200 { configured, isLocal, email }`. `email` es el de la cuenta conectada, o `null` si no hay token. Si el request no es local, `email` es siempre `null`. |
+  | `GET /auth/start` | Local | `302` a Google con los scopes de arriba. Guarda `state` → `{ codeVerifier, port }` en memoria por 10 min. |
+  | `GET /auth/callback` | Local | Valida `state` y canjea el `code`. Si todo está bien: guarda el token (memoria + archivo) y hace `302 /`. Si falla: `302 /?calendarAuth=denied\|scope\|error` sin guardar nada. |
+  | `POST /signout` | Local | Borra el token de memoria y el archivo. `204`. |
+  | `GET /events?start=ISO&end=ISO` | Local | `200 CalendarEventDto[]`. Sin token: `401`. Rango inválido o mayor a 14 días: `400`. Falla de Google o de red: `502 { error }`. No configurado: `503`. |
 
 - **Lectura de eventos (`server/googleCalendarApi.ts`):**
   - `calendarList.list` y se quedan solo los calendarios con `selected: true` (los visibles en Google Calendar, incluidos los suscritos).
@@ -68,7 +83,7 @@
   - En `src/index.css` se agregan las 6 variables `--cal-*` que faltan, y en `src/App.css` las 6 clases `.bg-*`, con el mismo estilo neón de las 5 actuales.
 - **Cliente:**
   - `src/services/calendarApi.ts`: wrappers `fetch` de las rutas. Convierte cada DTO a `CalendarEvent`. Las fechas `YYYY-MM-DD` de todo el día se parsean como medianoche **local**, no con `new Date(str)`, que es UTC.
-  - `src/hooks/useGoogleCalendar.ts`: estado de sesión, flujo de dispositivo, carga y refresco.
+  - `src/hooks/useGoogleCalendar.ts`: estado de conexión, carga y refresco.
   - Se borra `src/services/calendarMock.ts`.
 - **Estados de la card (todos los textos en inglés):**
 
@@ -76,18 +91,20 @@
   | --- | --- | --- |
   | `loading` | Primer `/status` o primera carga de eventos. | Spinner/texto "Loading…" |
   | `not-configured` | `configured: false`. | "Google Calendar is not configured" + "Fill the GOOGLE_* variables in .env" |
-  | `signed-out` | Sin sesión válida. | Botón "Sign in with Google". En localhost redirige a `/auth/start`. En la LAN arranca el flujo de dispositivo. |
-  | `device-pending` | Flujo de dispositivo en curso. | "Go to {verificationUrl} and enter" + `userCode` grande + botón "Cancel". Hace poll cada `intervalSec`. Al vencer vuelve a `signed-out` con aviso "Code expired". |
-  | `needs-connection` | Sesión válida pero `calendarConnected: false` (p. ej. tras reiniciar la app). | Localhost: botón "Connect Google Calendar" (→ `/auth/start`). LAN: "Open the dashboard on the PC (localhost) to connect Google Calendar". |
-  | `ready` | Sesión y calendario conectados. | Vistas Day/Week con eventos reales. |
+  | `local-only` | `configured: true` e `isLocal: false`. | Ícono `Lock` + "Google Calendar is only available on the PC" + "Open http://localhost:{puerto} on the PC to see your events". Sin botones. No se pide `/events`. |
+  | `signed-out` | Local y `email: null`. | Botón "Sign in with Google" (→ `/auth/start`). |
+  | `ready` | Local y con cuenta conectada. | Vistas Day/Week con eventos reales. |
 
-  - Avisos de una sola vez (`calendarAuth=denied|scope|error` del callback, o `denied` del poll): "This Google account isn't allowed", "Calendar permission wasn't granted" y "Sign-in failed". El parámetro se quita de la URL con `history.replaceState`.
+  - `not-configured` tiene prioridad sobre `local-only`.
+  - El `{puerto}` del mensaje es `window.location.port` (o se omite si está vacío).
+  - Avisos de una sola vez (`calendarAuth=denied|scope|error` del callback): "This Google account isn't allowed", "Calendar permission wasn't granted" y "Sign-in failed". El parámetro se quita de la URL con `history.replaceState`.
   - Error al refrescar con eventos previos: se mantienen los últimos eventos y aparece un badge "Offline" en el header de la card (mismo estilo que `.disconnected-badge`). Se reintenta en el próximo ciclo o con el botón.
   - Error sin eventos previos: "Couldn't load events" en el cuerpo.
-  - Un `401` o `409` durante un refresco lleva a `signed-out` o `needs-connection`.
+  - Un `401` durante un refresco lleva a `signed-out`. Un `403` lleva a `local-only`.
 - **Header de la card en `ready`:**
-  - A la izquierda del toggle Day/Week, en este orden: email de la sesión en texto chico, badge "Offline" si aplica, botón de refresco (`ArrowClockwise`, gira y queda deshabilitado mientras carga) y botón "Sign out" (`SignOut`).
-  - "Sign out" llama a `/signout` y pasa a `signed-out`. Solo afecta a ese navegador.
+  - A la izquierda del toggle Day/Week, en este orden: email de la cuenta en texto chico, badge "Offline" si aplica, botón de refresco (`ArrowClockwise`, gira y queda deshabilitado mientras carga) y botón "Sign out" (`SignOut`).
+  - "Sign out" llama a `/signout` y pasa a `signed-out`. Desconecta el calendario de la app (borra el archivo); hay que volver a hacer "Sign in with Google".
+  - En `local-only` (como en todos los estados que no son `ready`) el header muestra solo el título.
 - **Refresco:**
   - Al montar la card (cada vez que se entra a Home, porque la card se remonta) y después cada **1 hora** (`CALENDAR_REFRESH_INTERVAL_MS = 3_600_000`).
   - Botón manual.
@@ -110,16 +127,16 @@
   - `README.md`: sección "Google Calendar" con los pasos en Google Cloud:
     - Crear el proyecto y habilitar la Google Calendar API.
     - Pantalla de consentimiento External, con el scope `calendar.readonly` y publicada en "In production".
-    - Crear los 2 clientes OAuth con los redirect URIs y completar las 6 variables. El secreto se genera con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-    - El flujo de uso: conectar en la PC tras cada arranque y loguear cada dispositivo de la LAN.
-  - `CLAUDE.md`: actualizar el párrafo del Calendar card (ya no es mock) y mencionar `server/calendarPlugin.ts`.
+    - Crear el cliente OAuth "Web application" con los 2 redirect URIs y completar las 4 variables. El secreto se genera con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+    - El flujo de uso: iniciar sesión una vez desde `http://localhost:4173` en la PC. El token queda en `.calendar-token` y sobrevive reinicios. Desde otros dispositivos el calendario no está disponible. Para desconectar: "Sign out" o borrar `.calendar-token`.
+  - `CLAUDE.md`: actualizar el párrafo del Calendar card (ya no es mock, solo localhost) y mencionar `server/calendarPlugin.ts` y `.calendar-token`.
 
 **No incluido (fuera de este spec):**
 
+- Ver el calendario desde la LAN (con cualquier tipo de login).
 - Bloquear con login toda la app: sensores, Pomodoro, cámara, `/api/ptz` y el proxy de go2rtc siguen sin login.
-- Botón "Disconnect calendar" o revocar el token en Google desde la app.
-- Persistir el refresh token en disco o en `.env`.
-- Invalidar sesiones del lado servidor (lista de sesiones, logout global). La única forma es rotar `CALENDAR_SESSION_SECRET`.
+- Revocar el token en Google desde la app ("Sign out" solo lo borra localmente).
+- Guardar el token en el Administrador de credenciales de Windows (DPAPI) u otro almacén del sistema.
 - HTTPS en la LAN.
 - Crear, editar o borrar eventos, y ver el detalle de un evento al hacer clic.
 - Navegar a otros días o semanas.
@@ -127,7 +144,6 @@
 - Filtrar rechazados, working location u out of office.
 - Paginación de `events.list` (más de 250 eventos por calendario en una semana).
 - Barras de eventos de varios días que crucen columnas en Week.
-- Código QR para el flujo de dispositivo.
 - Push notifications o webhooks de Google (`events.watch`).
 - Tests automatizados (el proyecto sigue sin test runner).
 
@@ -151,10 +167,9 @@ export interface CalendarEvent {
 export type CalendarViewMode = 'day' | 'week';
 
 export type CalendarStatus =
-  | 'loading' | 'not-configured' | 'signed-out'
-  | 'device-pending' | 'needs-connection' | 'ready';
+  | 'loading' | 'not-configured' | 'local-only' | 'signed-out' | 'ready';
 
-export type CalendarNotice = 'denied' | 'scope' | 'error' | 'expired';
+export type CalendarNotice = 'denied' | 'scope' | 'error';
 ```
 
 ```ts
@@ -172,33 +187,29 @@ interface CalendarEventDto {
 // GET /api/calendar/status
 interface CalendarStatusDto {
   configured: boolean;
-  email: string | null;      // sesión válida de este navegador
-  calendarConnected: boolean;
-  canConnect: boolean;       // loopback + Host localhost
+  isLocal: boolean;      // IP loopback + Host localhost
+  email: string | null;  // cuenta conectada; siempre null si !isLocal
 }
 ```
 
 ```ts
-// src/hooks/useGoogleCalendar.ts — NUEVO
+// src/hooks/useGoogleCalendar.ts
 export function useGoogleCalendar(weekStart: Date): {
   status: CalendarStatus;
   email: string | null;
-  canConnect: boolean;
-  deviceCode: { userCode: string; verificationUrl: string; expiresAt: number } | null;
   events: CalendarEvent[];
   isRefreshing: boolean;
   isOffline: boolean;        // falló el último refresco y hay eventos previos
   loadError: boolean;        // falló la carga y no hay eventos previos
   notice: CalendarNotice | null;
-  signIn: () => void;        // localhost: redirect a /auth/start. LAN: flujo de dispositivo
-  cancelDeviceFlow: () => void;
+  signIn: () => void;        // redirect a /api/calendar/auth/start
   refresh: () => void;
   signOut: () => void;
 };
 ```
 
 ```ts
-// src/services/calendarLayout.ts — NUEVO (funciones puras)
+// src/services/calendarLayout.ts (funciones puras)
 export interface PositionedEvent {
   event: CalendarEvent;
   top: number;         // px
@@ -212,83 +223,78 @@ export function eventsForDay(events: CalendarEvent[], day: Date): { allDay: Cale
 ```
 
 ```ts
-// src/constants/calendar.ts — NUEVO
+// src/constants/calendar.ts
 export const CALENDAR_REFRESH_INTERVAL_MS = 3_600_000;
 export const CALENDAR_NOW_TICK_MS = 60_000;
-export const HOUR_HEIGHT_PX = 60;          // se mueve desde CalendarCard
+export const HOUR_HEIGHT_PX = 60;
 export const MIN_EVENT_HEIGHT_PX = 20;
 ```
 
-Estado en memoria del servidor (`server/calendarPlugin.ts`), nada en disco:
+Estado del servidor (`server/calendarPlugin.ts`):
 
 ```ts
-let calendarToken: { refreshToken: string; accessToken: string | null; accessTokenExpiresAt: number } | null;
+// En memoria; refreshToken y email también en .calendar-token (cifrado)
+let calendarToken: { email: string; refreshToken: string; accessToken: string | null; accessTokenExpiresAt: number } | null;
 const pendingAuthStates: Map<string, { codeVerifier: string; port: string; expiresAt: number }>;
-const pendingDeviceFlows: Map<string, { deviceCode: string; expiresAt: number; intervalSec: number }>; // máx 5
 ```
 
-Archivos de servidor nuevos: `server/calendarPlugin.ts` (rutas), `server/calendarSession.ts` (firmar y verificar la cookie), `server/googleOAuth.ts` (PKCE, URL de auth, canje de code, flujo de dispositivo, refresh, decodificar `id_token`), `server/googleCalendarApi.ts` (calendarList, events, colores, DTO).
+Archivos de servidor:
 
-Clases CSS nuevas en `src/App.css`: `.bg-lavender`, `.bg-banana`, `.bg-tangerine`, `.bg-graphite`, `.bg-blueberry`, `.bg-basil`, `.cal-allday`, `.week-allday`, `.allday-chip`, `.cal-now-line`, `.cal-account`, `.cal-email`, `.cal-icon-btn`, `.cal-offline-badge`, `.cal-state` (contenedor de los estados no `ready`), `.cal-device-code`.
+- `server/calendarPlugin.ts` (rutas y chequeo de request local).
+- `server/calendarTokenStore.ts` — **NUEVO**: `loadToken()`, `saveToken()` y `deleteToken()` del archivo `.calendar-token`, con AES-256-GCM.
+- `server/googleOAuth.ts` (PKCE, URL de auth, canje de code, refresh, decodificar `id_token`). Se quitan las funciones del flujo de dispositivo.
+- `server/googleCalendarApi.ts` (calendarList, events, colores, DTO). Sin cambios.
+- `server/calendarSession.ts` — **SE BORRA**.
+
+Clases CSS en `src/App.css`: `.bg-lavender`, `.bg-banana`, `.bg-tangerine`, `.bg-graphite`, `.bg-blueberry`, `.bg-basil`, `.cal-allday`, `.week-allday`, `.allday-chip`, `.cal-now-line`, `.cal-account`, `.cal-email`, `.cal-icon-btn`, `.cal-offline-badge`, `.cal-state` (contenedor de los estados no `ready`). Se quita `.cal-device-code`.
 
 ## Plan de implementación
 
-1. **Plugin base y sesión.**
-   - Agregar las 6 variables vacías a `.env.example`.
-   - Crear `server/calendarSession.ts` (firmar/verificar) y `server/calendarPlugin.ts` con `GET /status` y `POST /signout`.
-   - Registrarlo en `vite.config.ts`.
-   - Prueba: `curl http://localhost:5173/api/calendar/status` devuelve `configured: false` sin variables y `true` con ellas, y `canConnect: true` solo desde localhost.
-2. **Login en localhost.**
-   - `server/googleOAuth.ts` con PKCE, URL de auth, canje de code, decodificación del `id_token` y refresh.
-   - Rutas `/auth/start` y `/auth/callback`, y token en memoria.
-   - Prueba: en `http://localhost:5173/api/calendar/auth/start` se completa el login y `/status` devuelve el email y `calendarConnected: true`. Con otra cuenta vuelve a `/?calendarAuth=denied` y no conecta nada.
-3. **Flujo de dispositivo.**
-   - `/device/start` y `/device/poll`, con el mapa de flujos pendientes.
-   - Prueba: desde otro dispositivo, con `curl` o la consola, el código se aprueba en `google.com/device` y el poll devuelve `ok` con `Set-Cookie`.
-4. **Eventos en el servidor.**
-   - `server/googleCalendarApi.ts` con calendarList filtrado por `selected`, events en paralelo, colores, dedupe y DTO.
-   - Ruta `/events` con los códigos de error de la tabla.
-   - Prueba: con la cookie, `/events` de la semana devuelve los eventos reales. Sin cookie, `401`.
-5. **Tipos y colores en el cliente.**
-   - Extender `CalendarColor` y `CalendarEvent.allDay`, y agregar las 6 `--cal-*` y `.bg-*`.
-   - Crear `src/constants/calendar.ts`.
-   - El mock agrega `allDay: false` para seguir compilando.
-   - Prueba: `npm run build` pasa y la card se ve igual.
-6. **Hook y estados de la card.**
-   - `src/services/calendarApi.ts` y `useGoogleCalendar` con los estados, el flujo de dispositivo, el refresco por hora y el manual.
-   - `CalendarCard` renderiza cada estado, el header con email, Offline, refresco y Sign out, y los avisos de `calendarAuth`.
-   - Borrar `calendarMock.ts`.
-   - Prueba: desde la PC y desde la LAN se llega a `ready` y se ven los eventos reales.
-7. **Recorte por día y superposiciones.**
-   - `src/services/calendarLayout.ts` con `eventsForDay` y `layoutDayEvents`.
-   - Day usa columnas y alto mínimo, y Week usa el recorte por día.
-   - Prueba: 2 eventos solapados se ven lado a lado, y uno de 22:00 a 02:00 aparece en los 2 días.
-8. **Todo el día.** Franja `.cal-allday` en Day y fila `.week-allday` en Week. Prueba: un evento de todo el día de 3 días aparece como chip en cada uno.
-9. **Tiempo vivo.**
-   - Tick de 60s para `now` y línea `.cal-now-line`.
-   - Al cambiar de día se recalcula todo, y al cambiar de semana se recarga.
-   - El scroll inicial de Day pasa a ocurrir solo al montar.
-   - Prueba: la línea baja con el reloj y el scroll no salta cada minuto.
-10. **Documentación.** Sección "Google Calendar" en `README.md` y actualizar `CLAUDE.md`.
+Los pasos parten de lo ya implementado en `fbe8802`. Layout, colores, eventos del servidor y tiempo vivo no cambian.
+
+1. **Variables y `.gitignore`.**
+   - `.env.example`: dejar `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAIL` y `CALENDAR_TOKEN_SECRET`, con los comentarios actualizados (4 variables).
+   - `.gitignore`: agregar `.calendar-token` y `.calendar-token.tmp`.
+2. **Almacén del token.**
+   - Crear `server/calendarTokenStore.ts` con cifrado AES-256-GCM, escritura atómica y borrado.
+   - Prueba: `saveToken` y después `loadToken` devuelven lo mismo. Con otro secreto, `loadToken` devuelve `null` y borra el archivo.
+3. **Plugin solo localhost.**
+   - Renombrar `canConnect` a `isLocalRequest` y aplicarlo a todas las rutas salvo `/status` (`403` si no es local).
+   - `/status` devuelve `{ configured, isLocal, email }`.
+   - Al arrancar, cargar el token del archivo. En `/auth/callback` guardarlo, en `/signout` y en `invalid_grant` borrarlo.
+   - Quitar `/device/start`, `/device/poll`, la cookie y `server/calendarSession.ts`. `/events` deja de mirar la cookie y devuelve `401` si no hay token.
+   - Quitar el flujo de dispositivo de `server/googleOAuth.ts`.
+   - Prueba: `curl http://localhost:4173/api/calendar/status` da `isLocal: true`. Desde otro equipo, `curl http://<ip-pc>:4173/api/calendar/events?...` da `403`.
+4. **Cliente.**
+   - Actualizar `CalendarStatus`, `CalendarNotice` y `CalendarStatusDto`.
+   - `src/services/calendarApi.ts`: quitar `deviceStart` y `devicePoll`.
+   - `useGoogleCalendar`: quitar el flujo de dispositivo y `needs-connection`, agregar `local-only` (sin pedir `/events`) y manejar `403`.
+   - `CalendarCard`: renderizar `local-only`, quitar `device-pending` y `needs-connection`, y quitar `.cal-device-code` de `src/App.css`.
+   - Prueba: `npm run build` y `npm run lint` pasan.
+5. **Prueba de punta a punta.**
+   - Login en `http://localhost:4173`, `stop-all.bat` + `start-all.bat`, y la card muestra los eventos sin pedir login.
+   - Desde el celular en `http://<ip-pc>:4173`, la card muestra el mensaje de `local-only`.
+6. **Documentación.** Actualizar la sección "Google Calendar" del `README.md` y el párrafo del Calendar card en `CLAUDE.md`.
 
 ## Criterios de aceptación
 
 - [ ] `npm run build` y `npm run lint` pasan sin errores.
 - [ ] `package.json` no tiene dependencias nuevas.
-- [ ] Ningún `GOOGLE_*` ni `CALENDAR_SESSION_SECRET` aparece en `dist/` después de `npm run build`.
-- [ ] No existe `src/services/calendarMock.ts` y no hay archivos de token en disco después de conectar.
-- [ ] Con alguna de las 6 variables vacía, la card muestra "Google Calendar is not configured" y el resto de la app funciona.
-- [ ] En `http://localhost:4173`, sin sesión, la card muestra "Sign in with Google". Al completar el login con el email permitido, se ven los eventos reales de la semana.
-- [ ] Loguearse con otra cuenta de Google (en localhost o por código) muestra "This Google account isn't allowed" y no muestra eventos.
+- [ ] Ningún `GOOGLE_*` ni `CALENDAR_TOKEN_SECRET` aparece en `dist/` después de `npm run build`.
+- [ ] No existen `src/services/calendarMock.ts` ni `server/calendarSession.ts`, ni rutas `/device/*`.
+- [ ] Con alguna de las 4 variables vacía, la card muestra "Google Calendar is not configured" y el resto de la app funciona.
+- [ ] En `http://localhost:4173`, sin token, la card muestra "Sign in with Google". Al completar el login con el email permitido, se ven los eventos reales de la semana.
+- [ ] **Después de `stop-all.bat` + `start-all.bat`, `http://localhost:4173` muestra los eventos sin volver a iniciar sesión.**
+- [ ] Después de conectar existe `.calendar-token` en la raíz, su contenido no tiene el refresh token en texto plano y `git status` no lo muestra.
+- [ ] Cambiar `CALENDAR_TOKEN_SECRET` y reiniciar: la card vuelve a "Sign in with Google" y el archivo viejo se borra.
+- [ ] Loguearse con otra cuenta de Google muestra "This Google account isn't allowed", no muestra eventos y no crea ni reemplaza `.calendar-token`.
 - [ ] Destildar el permiso de calendario en la pantalla de consentimiento muestra "Calendar permission wasn't granted".
-- [ ] Desde otro dispositivo de la LAN (`http://<ip-pc>:4173`), "Sign in with Google" muestra un código y `google.com/device`. Al aprobarlo desde el celular, la card pasa a mostrar los eventos sin recargar.
-- [ ] Desde la LAN, sin sesión, `GET /api/calendar/events?...` responde `401` y no devuelve eventos.
-- [ ] Desde la LAN, `GET /api/calendar/auth/start` responde `403`.
-- [ ] Después de reiniciar la app (`stop-all.bat` + `start-all.bat`), un navegador ya logueado muestra "Connect Google Calendar" en localhost y "Open the dashboard on the PC…" en la LAN. Al conectar en la PC, la LAN muestra eventos al refrescar.
-- [ ] La sesión de un navegador sigue válida después de reiniciar la app (no pide Sign in de nuevo).
-- [ ] "Sign out" vuelve a "Sign in with Google" en ese navegador y otro navegador logueado sigue viendo eventos.
-- [ ] El header muestra el email logueado.
-- [ ] La cookie `lgm_cal_session` tiene `HttpOnly` y `SameSite=Lax` (DevTools → Application → Cookies).
+- [ ] Desde otro dispositivo de la LAN (`http://<ip-pc>:4173`), la card muestra "Google Calendar is only available on the PC", sin botón de login, aunque la PC tenga el calendario conectado.
+- [ ] Desde `http://127.0.0.1:4173` en la PC se ve el mismo mensaje.
+- [ ] Desde la LAN, `GET /api/calendar/events?...`, `GET /api/calendar/auth/start` y `POST /api/calendar/signout` responden `403`, y `/status` devuelve `email: null`.
+- [ ] "Sign out" vuelve a "Sign in with Google", borra `.calendar-token` y, tras reiniciar la app, sigue pidiendo login.
+- [ ] Revocar el acceso de la app en la cuenta de Google y refrescar: la card vuelve a "Sign in with Google" y se borra `.calendar-token`.
+- [ ] El header muestra el email conectado.
 - [ ] Se muestran los eventos de todos los calendarios visibles en Google Calendar. Ocultar uno en Google Calendar lo saca de la card en el próximo refresco.
 - [ ] Un evento con color "Banana" en Google se ve con `.bg-banana`. Un evento sin color propio toma el color más cercano al de su calendario.
 - [ ] La pestaña Network muestra una carga al entrar a Home y otra al pasar 1 hora con Home abierto. El botón de refresco dispara una carga y gira mientras dura.
@@ -299,20 +305,21 @@ Clases CSS nuevas en `src/App.css`: `.bg-lavender`, `.bg-banana`, `.bg-tangerine
 - [ ] En Day hay una línea a la hora actual que avanza cada minuto. El scroll del cuerpo no se mueve solo con cada tick.
 - [ ] Con la app abierta en Home pasada la medianoche, en 1 minuto el "today" de Week y los eventos de Day pasan al día nuevo.
 - [ ] A 1920×720 y 1400×720, el header de la card (título, email, Offline, refresco, Sign out y toggle) entra sin recortar.
-- [ ] System, Focus y Camera funcionan igual que antes, sin login.
+- [ ] System, Focus y Camera funcionan igual que antes, sin login, desde localhost y desde la LAN.
 
 ## Decisiones tomadas y descartadas
 
-- **Sí: el servidor de Vite tiene el acceso al calendario y lo entrega solo a sesiones válidas.** Decisión explícita del usuario ("que en la red local no puedan ver los eventos a menos que hayan iniciado sesión con Google"). Sigue el patrón de `ptzPlugin`: los secretos quedan en Node.
+- **Sí: login y eventos solo en localhost.** Decisión explícita del usuario (revisión 2026-10-16): "que el login solo funcione en localhost, si entras con IP que salga un mensaje".
+- **Sí: desde la LAN no se ven eventos, ni siquiera con la PC conectada.** Mantiene la regla original de que nadie en la red vea los eventos, sin necesitar un login en cada dispositivo.
+- **No: flujo de dispositivo para la LAN.** Se quitó en la revisión: era un segundo cliente OAuth, una cookie y 2 estados más para un caso que el usuario no quiere.
+- **Sí: el refresh token se guarda en disco (`.calendar-token`).** Decisión explícita del usuario (revisión 2026-10-16): "que en local se guarde la sesión para que permanezca", porque cada `start-all.bat` pedía login. Reemplaza la decisión anterior de token solo en memoria.
+- **Sí: el archivo va cifrado con AES-256-GCM y una clave del `.env`.** Si se copia o se sube por error solo el archivo, no sirve sin el `.env`. No protege si alguien tiene ambos (ver riesgos).
+- **No: Administrador de credenciales de Windows (DPAPI).** Exigiría una dependencia nativa o llamar a PowerShell. El archivo cifrado alcanza para una PC personal.
+- **Sí: sin cookie de sesión.** Con todo limitado a localhost, la sesión es el token guardado: hay una sola cuenta y una sola PC. "Sign out" desconecta la app entera.
+- **Sí: exigir `Host` `localhost` además de IP loopback.** El redirect URI registrado en Google es `localhost`, y la IP loopback evita que alguien de la LAN falsifique el `Host`.
 - **No: login de Google directo en el navegador (Google Identity Services).** Google no acepta orígenes `http` con IP de LAN, y el token de calendario quedaría en el navegador.
 - **No: service account ni URL iCal secreta.** El usuario eligió OAuth. La service account no ve los colores de la lista del usuario, y el ICS no trae colores y obliga a expandir RRULE.
-- **Sí: dos caminos de login (redirect en localhost y flujo de dispositivo en la LAN).** Es la única forma de loguear dispositivos por `http://<ip>` sin HTTPS. Google no habilita `calendar.readonly` en el flujo de dispositivo, así que ese flujo solo prueba identidad.
-- **Sí: dos clientes OAuth (Web y TV/Limited Input).** El flujo de dispositivo exige un cliente de ese tipo.
-- **Sí: solo `GOOGLE_ALLOWED_EMAIL` ve eventos.** Decisión explícita del usuario. Con "cualquier cuenta Google", cualquier invitado vería el calendario.
-- **Sí: refresh token solo en memoria.** Decisión explícita del usuario: al arrancar la app hay que volver a iniciar sesión en la PC. Nada que robar en disco.
-- **No: token en archivo o en `.env`.** Lo descartó el usuario.
-- **Sí: cookie de sesión firmada de 30 días que sobrevive reinicios.** Decisión explícita del usuario. Se firma con `CALENDAR_SESSION_SECRET` del `.env` para no depender de memoria.
-- **No: sesiones en memoria hasta reiniciar el server.** El usuario prefirió 30 días.
+- **Sí: solo `GOOGLE_ALLOWED_EMAIL` puede conectarse.** Decisión explícita del usuario.
 - **Sí: el login bloquea solo la card de calendario.** Decisión explícita del usuario. Bloquear toda la app (incluido `/api/ptz` y go2rtc) es otro spec.
 - **Sí: calendarios visibles (`selected: true`).** Decisión explícita del usuario. La visibilidad se controla desde Google Calendar.
 - **Sí: 11 colores de Google y el color del calendario aproximado al más cercano.** Decisión explícita del usuario. Mantiene la paleta neón del mockup.
@@ -320,11 +327,10 @@ Clases CSS nuevas en `src/App.css`: `.bg-lavender`, `.bg-banana`, `.bg-tangerine
 - **Sí: todo el día, superposiciones en columnas, cruce de medianoche y línea de hora actual.** Decisión explícita del usuario. El SPEC 12 los difirió a este spec.
 - **Sí: refresco al montar, cada 1 hora y con botón manual.** Decisión explícita del usuario.
 - **Sí: últimos eventos + badge "Offline" si falla un refresco.** Decisión explícita del usuario. Mismo criterio que "Disconnected" en System.
-- **Sí: "Sign out" de ese navegador y email visible.** Decisión explícita del usuario.
-- **No: "Disconnect calendar".** No lo eligió el usuario. Reiniciar la app ya olvida el token.
+- **Sí: email visible y "Sign out".** Decisión explícita del usuario. Ahora "Sign out" borra el token guardado.
 - **Sí: sin filtros de eventos.** Decisión explícita del usuario (confirmada): se ven rechazados, working location y out of office.
-- **Sí: sin dependencias npm (`fetch` + `node:crypto`).** Mismo criterio que el cliente ONVIF propio. El `id_token` llega directo del token endpoint por TLS, así que alcanza con decodificarlo y validar `aud`, `iss`, `email` y `email_verified`.
-- **Sí: `prompt=consent` en cada conexión desde localhost.** Sin él, Google no vuelve a entregar refresh token, y como el token vive en memoria, hace falta uno nuevo en cada arranque.
+- **Sí: sin dependencias npm (`fetch` + `node:crypto` + `node:fs`).** Mismo criterio que el cliente ONVIF propio. El `id_token` llega directo del token endpoint por TLS, así que alcanza con decodificarlo y validar `aud`, `iss`, `email` y `email_verified`.
+- **Sí: `prompt=consent` en cada login.** Garantiza que Google entregue un refresh token nuevo. Con el token guardado, el login pasa a ser algo de una sola vez.
 - **Sí: semana actual con rango calculado en el cliente.** La zona horaria es la del navegador, que es la que dibuja.
 - **No: paginar `events.list`.** 250 eventos por calendario en una semana alcanza para una cuenta personal.
 
@@ -332,29 +338,31 @@ Clases CSS nuevas en `src/App.css`: `.bg-lavender`, `.bg-banana`, `.bg-tangerine
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Con la pantalla de consentimiento en "Testing", Google vence el refresh token a los 7 días. | El README indica publicarla en "In production" (para uso personal no hace falta verificación; aparece el aviso "Google hasn't verified this app"). Si vence, `invalid_grant` → "Connect Google Calendar". |
-| La cookie viaja por `http` en la LAN y alguien en la red podría copiarla. | Mismo nivel que el resto del dashboard en la LAN. `HttpOnly` evita robo por JS. Rotar `CALENDAR_SESSION_SECRET` invalida todas las sesiones. HTTPS va en otro spec. |
-| Si se abre la PC por `127.0.0.1` en lugar de `localhost`, el redirect no coincide con el registrado. | `canConnect` exige `Host` `localhost`. Desde `127.0.0.1` se usa el flujo de dispositivo y la card indica conectar desde `localhost`. |
+| Alguien con acceso a la carpeta del proyecto copia `.calendar-token` y `.env` y lee el calendario. | Aceptado: es la PC personal del usuario. El scope es solo lectura. Revocar el acceso en la cuenta de Google (Seguridad → Apps de terceros) invalida el token. |
+| `.calendar-token` termina en git. | Está en `.gitignore` y va cifrado. Hay criterio de aceptación con `git status`. |
+| Con la pantalla de consentimiento en "Testing", Google vence el refresh token a los 7 días. | El README indica publicarla en "In production" (para uso personal no hace falta verificación; aparece el aviso "Google hasn't verified this app"). Si vence, `invalid_grant` → se borra el archivo y aparece "Sign in with Google". |
+| Se cambia `CALENDAR_TOKEN_SECRET` y el archivo ya no se puede leer. | Se borra el archivo, se registra `[calendar]` en consola y se pide login. No rompe la app. |
+| Un corte durante la escritura deja el archivo a medias. | Escritura atómica (`.tmp` + rename). Si igual queda corrupto, se trata como secreto cambiado. |
+| Si se abre la PC por `127.0.0.1` en lugar de `localhost`, el redirect no coincide con el registrado. | Se trata como no local y la card indica abrir `http://localhost:{puerto}`. |
 | `vite preview` en otro puerto que no sea 4173 o 5173 rompe el redirect. | Los 2 puertos fijos se documentan como redirect URIs. El puerto del redirect se toma del `Host`. |
-| Un `Host` falso desde la LAN para hacerse pasar por localhost. | `canConnect` también exige que la IP remota sea loopback. |
-| Abuso de `/device/start` desde la LAN (muchos flujos). | Máximo 5 flujos pendientes en memoria. El más viejo se descarta. |
+| Un `Host` falso desde la LAN para hacerse pasar por localhost. | El request local también exige que la IP remota sea loopback. |
+| Un proceso de la misma PC puede leer `/api/calendar/events` sin login. | Aceptado: ya tiene acceso al `.env` y al archivo del token. |
 | Muchos eventos superpuestos dejan columnas muy angostas. | Aceptado. El título se recorta con `text-overflow: ellipsis`. |
 | El header de la card (email + Offline + 2 botones + toggle) no entra a 1400px. | El email se oculta por debajo de 1600px. Hay criterio de aceptación a 1400×720. |
-| Al reiniciar la app sin entrar desde la PC, los dispositivos de la LAN quedan en "needs-connection". | Comportamiento elegido (token solo en memoria). El mensaje dice exactamente qué hacer. |
 | La API de Google cambia los colores de referencia. | La aproximación es solo para calendarios sin `colorId` en el evento y no rompe nada si cambia. |
 
 ## Lo que **no** está en este spec
 
+- Calendario desde la LAN.
 - Login para toda la app (sensores, Pomodoro, cámara, PTZ, go2rtc).
-- Desconectar o revocar el calendario desde la app.
-- Persistir el token del calendario.
-- Logout global o invalidación de sesiones en el servidor.
+- Revocar el token en Google desde la app.
+- Guardar el token en un almacén del sistema (DPAPI).
 - HTTPS en la LAN.
 - Crear, editar o ver el detalle de eventos.
 - Navegar entre días o semanas.
 - Elegir calendarios o filtrar eventos desde la app.
 - Paginación de eventos y barras multi-día en Week.
-- QR del flujo de dispositivo y webhooks de Google.
+- Webhooks de Google.
 - Tests automatizados.
 
 Cada uno de estos, si se hace, va en su propio spec.

@@ -1,29 +1,14 @@
 import type { CalendarColor, CalendarEvent } from '../types/calendar';
 
-// Same-origin routes served by server/calendarPlugin.ts. Google credentials and
-// the calendar token stay in Node; the browser only holds the session cookie.
+// Same-origin routes served by server/calendarPlugin.ts, localhost only.
+// Google credentials and the calendar token stay in Node.
 const API_BASE = '/api/calendar';
 export const CALENDAR_AUTH_START_URL = `${API_BASE}/auth/start`;
 
 export interface CalendarStatusDto {
   configured: boolean;
-  email: string | null; // valid session of this browser
-  calendarConnected: boolean;
-  canConnect: boolean; // loopback + Host localhost
-}
-
-export interface DeviceFlowStart {
-  flowId: string;
-  userCode: string;
-  verificationUrl: string;
-  expiresAt: number; // epoch ms
-  intervalSec: number;
-}
-
-export interface DevicePollResult {
-  status: 'pending' | 'denied' | 'expired' | 'ok';
-  intervalSec?: number;
-  email?: string;
+  isLocal: boolean; // loopback + Host localhost
+  email: string | null; // connected account; always null when !isLocal
 }
 
 interface CalendarEventDto {
@@ -51,14 +36,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-function postJson<T>(path: string, body?: unknown): Promise<T> {
-  return request<T>(path, {
-    method: 'POST',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-}
-
 // 'YYYY-MM-DD' is local midnight; `new Date(str)` would read it as UTC.
 function parseEventDate(value: string, allDay: boolean): Date {
   if (allDay) {
@@ -83,19 +60,11 @@ export function fetchCalendarStatus(): Promise<CalendarStatusDto> {
   return request<CalendarStatusDto>('/status');
 }
 
-export function startDeviceFlow(): Promise<DeviceFlowStart> {
-  return postJson<DeviceFlowStart>('/device/start');
-}
-
-export function pollDeviceFlow(flowId: string): Promise<DevicePollResult> {
-  return postJson<DevicePollResult>('/device/poll', { flowId });
-}
-
 export function signOutCalendar(): Promise<void> {
-  return postJson<void>('/signout');
+  return request<void>('/signout', { method: 'POST' });
 }
 
-/** Throws CalendarHttpError: 401 no session, 409 calendar not connected. */
+/** Throws CalendarHttpError: 401 not signed in, 403 not localhost. */
 export async function fetchCalendarEvents(start: Date, end: Date): Promise<CalendarEvent[]> {
   const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
   const events = await request<CalendarEventDto[]>(`/events?${params}`);

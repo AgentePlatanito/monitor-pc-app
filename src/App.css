@@ -794,7 +794,7 @@ body {
   animation: spin 1s linear infinite;
 }
 
-/* Body of every state except a loaded "ready" (loading, sign in, device code...) */
+/* Body of every state except a loaded "ready" (loading, sign in, localhost only...) */
 .cal-state {
   flex: 1 1 0;
   min-height: 0;
@@ -807,10 +807,6 @@ body {
   text-align: center;
   font-size: 1rem;
   color: var(--text-main);
-}
-
-.cal-state a {
-  color: #4ab3ff;
 }
 
 .cal-state-hint {
@@ -841,11 +837,9 @@ body {
   background: rgba(255, 255, 255, 0.22);
 }
 
-.cal-device-code {
+.cal-state-icon {
   font-size: 2.4rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 
 .cal-body {

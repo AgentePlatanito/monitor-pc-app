@@ -5,10 +5,7 @@ import {
   CalendarHttpError,
   fetchCalendarEvents,
   fetchCalendarStatus,
-  pollDeviceFlow,
   signOutCalendar,
-  startDeviceFlow,
-  type DeviceFlowStart,
 } from '../services/calendarApi';
 import type { CalendarEvent, CalendarNotice, CalendarStatus } from '../types/calendar';
 
@@ -18,15 +15,12 @@ const AUTH_NOTICES: CalendarNotice[] = ['denied', 'scope', 'error'];
 export interface GoogleCalendarState {
   status: CalendarStatus;
   email: string | null;
-  canConnect: boolean;
-  deviceCode: { userCode: string; verificationUrl: string; expiresAt: number } | null;
   events: CalendarEvent[];
   isRefreshing: boolean;
   isOffline: boolean; // the last refresh failed and there are previous events
   loadError: boolean; // the load failed and there are no previous events
   notice: CalendarNotice | null;
-  signIn: () => void; // localhost: redirect to /auth/start. LAN: device flow
-  cancelDeviceFlow: () => void;
+  signIn: () => void; // redirect to /auth/start
   refresh: () => void;
   signOut: () => void;
 }
@@ -44,14 +38,12 @@ function removeAuthNoticeParam() {
   window.history.replaceState(window.history.state, '', url);
 }
 
-// Session, device flow and events of the week starting at `weekStart`
+// Connection and events of the week starting at `weekStart`
 // (Monday 00:00 local). Loads on mount, every hour, on manual refresh and
 // whenever `weekStart` changes.
 export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
   const [status, setStatus] = useState<CalendarStatus>('loading');
   const [email, setEmail] = useState<string | null>(null);
-  const [canConnect, setCanConnect] = useState(false);
-  const [deviceFlow, setDeviceFlow] = useState<DeviceFlowStart | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(true); // the mount load
   const [isOffline, setIsOffline] = useState(false);
@@ -59,8 +51,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
   const [notice, setNotice] = useState<CalendarNotice | null>(readAuthNotice);
 
   const syncIdRef = useRef(0); // only the latest sync may write state
-  const hasLoadedRef = useRef(false); // a load succeeded for the shown session
-  const deviceFlowRef = useRef<DeviceFlowStart | null>(null);
+  const hasLoadedRef = useRef(false); // a load succeeded for the shown account
   const weekStartMs = weekStart.getTime();
 
   const clearEvents = useCallback(() => {
@@ -97,20 +88,19 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
       if (isStale()) return;
 
       setEmail(session.email);
-      setCanConnect(session.canConnect);
       if (!session.configured) {
         clearEvents();
         setStatus('not-configured');
         return;
       }
-      if (!session.email) {
+      if (!session.isLocal) {
         clearEvents();
-        setStatus(deviceFlowRef.current ? 'device-pending' : 'signed-out');
+        setStatus('local-only');
         return;
       }
-      if (!session.calendarConnected) {
+      if (!session.email) {
         clearEvents();
-        setStatus('needs-connection');
+        setStatus('signed-out');
         return;
       }
 
@@ -130,9 +120,10 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
           clearEvents();
           setEmail(null);
           setStatus('signed-out');
-        } else if (error instanceof CalendarHttpError && error.status === 409) {
+        } else if (error instanceof CalendarHttpError && error.status === 403) {
           clearEvents();
-          setStatus('needs-connection');
+          setEmail(null);
+          setStatus('local-only');
         } else {
           console.error('Calendar events failed:', error);
           markLoadFailure();
@@ -143,13 +134,6 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
       if (!isStale()) setIsRefreshing(false);
     }
   }, [weekStartMs, clearEvents, markLoadFailure]);
-
-  // Latest sync for the device flow poller, so a week change doesn't restart it
-  const syncRef = useRef(sync);
-  useEffect(() => {
-    syncRef.current = sync;
-    deviceFlowRef.current = deviceFlow;
-  }, [sync, deviceFlow]);
 
   useEffect(() => {
     removeAuthNoticeParam();
@@ -168,75 +152,9 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
     };
   }, [sync, invalidateSync]);
 
-  // Device flow: poll every intervalSec until ok / denied / expired
-  useEffect(() => {
-    if (!deviceFlow) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-
-    const finish = (result: CalendarNotice | null) => {
-      setDeviceFlow(null);
-      deviceFlowRef.current = null;
-      if (result) {
-        setNotice(result);
-        setStatus('signed-out');
-      } else {
-        setIsRefreshing(true);
-        void syncRef.current();
-      }
-    };
-
-    const schedule = (intervalSec: number) => {
-      timer = setTimeout(() => void tick(), intervalSec * 1000);
-    };
-
-    const tick = async () => {
-      if (Date.now() >= deviceFlow.expiresAt) {
-        finish('expired');
-        return;
-      }
-      try {
-        const result = await pollDeviceFlow(deviceFlow.flowId);
-        if (cancelled) return;
-        if (result.status === 'pending') schedule(result.intervalSec ?? deviceFlow.intervalSec);
-        else finish(result.status === 'ok' ? null : result.status);
-      } catch (error) {
-        if (cancelled) return;
-        console.error('Calendar device poll failed:', error);
-        schedule(deviceFlow.intervalSec); // transient: keep trying until it expires
-      }
-    };
-
-    schedule(deviceFlow.intervalSec);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [deviceFlow]);
-
   const signIn = useCallback(() => {
     setNotice(null);
-    if (canConnect) {
-      window.location.assign(CALENDAR_AUTH_START_URL);
-      return;
-    }
-    void (async () => {
-      try {
-        const flow = await startDeviceFlow();
-        deviceFlowRef.current = flow;
-        setDeviceFlow(flow);
-        setStatus('device-pending');
-      } catch (error) {
-        console.error('Calendar device flow failed to start:', error);
-        setNotice('error');
-      }
-    })();
-  }, [canConnect]);
-
-  const cancelDeviceFlow = useCallback(() => {
-    deviceFlowRef.current = null;
-    setDeviceFlow(null);
-    setStatus('signed-out');
+    window.location.assign(CALENDAR_AUTH_START_URL);
   }, []);
 
   const refresh = useCallback(() => {
@@ -263,17 +181,12 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
   return {
     status,
     email,
-    canConnect,
-    deviceCode: deviceFlow
-      ? { userCode: deviceFlow.userCode, verificationUrl: deviceFlow.verificationUrl, expiresAt: deviceFlow.expiresAt }
-      : null,
     events,
     isRefreshing,
     isOffline,
     loadError,
     notice,
     signIn,
-    cancelDeviceFlow,
     refresh,
     signOut,
   };

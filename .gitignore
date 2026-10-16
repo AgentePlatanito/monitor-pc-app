@@ -13,6 +13,10 @@ dist-ssr
 *.local
 .env
 
+# Google Calendar refresh token, encrypted (spec 13)
+.calendar-token
+.calendar-token.tmp
+
 # External binaries (go2rtc, ffmpeg), downloaded manually
 bin/
 
