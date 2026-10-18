@@ -678,6 +678,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  position: relative; /* the event popover is placed inside it */
 }
 
 .cal-header {
@@ -692,6 +693,8 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap; /* the shown date never wraps */
   font-size: 1.4rem;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -701,6 +704,106 @@ body {
   width: 1.4rem;
   height: 1.4rem;
   opacity: 0.8;
+}
+
+/* Day's long form ("Wednesday, September 30") turns into the short one
+   ("Wed, Sep 30") below 1600px */
+.cal-title-short {
+  display: none;
+}
+
+@media (max-width: 1599px) {
+  .cal-title-long {
+    display: none;
+  }
+
+  .cal-title-short {
+    display: inline;
+  }
+}
+
+.cal-today-badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #000;
+  background: #00e5ff;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+}
+
+/* ‹ Today ›, between the account controls and the Day/Week toggle */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cal-nav-today {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: none;
+  color: #e8e8ee;
+  background: rgba(255, 255, 255, 0.1);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cal-nav-today:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.cal-nav-today:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.cal-nav-today-icon {
+  display: none;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Below 1600px the header doesn't fit Week's range + Offline + the text
+   button: Today turns into a round icon button like the others */
+@media (max-width: 1599px) {
+  .cal-header {
+    gap: 8px;
+  }
+
+  .cal-nav-today {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .cal-nav-today-label {
+    display: none;
+  }
+
+  .cal-nav-today-icon {
+    display: block;
+  }
+}
+
+/* Single column: the title takes its own row and the controls wrap below */
+@media (max-width: 639px) {
+  .cal-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .cal-title {
+    flex-basis: 100%;
+  }
 }
 
 .cal-toggle {
@@ -1039,7 +1142,153 @@ body {
   color: #e0f2e9;
 }
 
-/* Week view: the day header stays fixed, only the columns scroll */
+.bg-cocoa {
+  background: var(--cal-cocoa);
+  border-left-color: var(--cal-cocoa-border);
+  color: #f3eae7;
+}
+
+.bg-brick {
+  background: var(--cal-brick);
+  border-left-color: var(--cal-brick-border);
+  color: #f8e9e8;
+}
+
+.bg-cherry {
+  background: var(--cal-cherry);
+  border-left-color: var(--cal-cherry-border);
+  color: #fee1de;
+}
+
+.bg-coral {
+  background: var(--cal-coral);
+  border-left-color: var(--cal-coral-border);
+  color: #fee6e2;
+}
+
+.bg-pumpkin {
+  background: var(--cal-pumpkin);
+  border-left-color: var(--cal-pumpkin-border);
+  color: #ffeae1;
+}
+
+.bg-mango {
+  background: var(--cal-mango);
+  border-left-color: var(--cal-mango-border);
+  color: #fff3e3;
+}
+
+.bg-mint {
+  background: var(--cal-mint);
+  border-left-color: var(--cal-mint-border);
+  color: #e3f9ef;
+}
+
+.bg-emerald {
+  background: var(--cal-emerald);
+  border-left-color: var(--cal-emerald-border);
+  color: #dcf2e8;
+}
+
+.bg-lime {
+  background: var(--cal-lime);
+  border-left-color: var(--cal-lime-border);
+  color: #ebf8e4;
+}
+
+.bg-pistachio {
+  background: var(--cal-pistachio);
+  border-left-color: var(--cal-pistachio-border);
+  color: #f4fae9;
+}
+
+.bg-lemon {
+  background: var(--cal-lemon);
+  border-left-color: var(--cal-lemon-border);
+  color: #fefcec;
+}
+
+.bg-citron {
+  background: var(--cal-citron);
+  border-left-color: var(--cal-citron-border);
+  color: #fef8e8;
+}
+
+.bg-seafoam {
+  background: var(--cal-seafoam);
+  border-left-color: var(--cal-seafoam-border);
+  color: #effbf6;
+}
+
+.bg-aqua {
+  background: var(--cal-aqua);
+  border-left-color: var(--cal-aqua-border);
+  color: #f1fbfb;
+}
+
+.bg-sky {
+  background: var(--cal-sky);
+  border-left-color: var(--cal-sky-border);
+  color: #f1f6fb;
+}
+
+.bg-cobalt {
+  background: var(--cal-cobalt);
+  border-left-color: var(--cal-cobalt-border);
+  color: #e4edfb;
+}
+
+.bg-periwinkle {
+  background: var(--cal-periwinkle);
+  border-left-color: var(--cal-periwinkle-border);
+  color: #f0f0ff;
+}
+
+.bg-wisteria {
+  background: var(--cal-wisteria);
+  border-left-color: var(--cal-wisteria-border);
+  color: #f5f0ff;
+}
+
+.bg-silver {
+  background: var(--cal-silver);
+  border-left-color: var(--cal-silver-border);
+  color: #f6f6f6;
+}
+
+.bg-birch {
+  background: var(--cal-birch);
+  border-left-color: var(--cal-birch-border);
+  color: #f7f5f5;
+}
+
+.bg-rose {
+  background: var(--cal-rose);
+  border-left-color: var(--cal-rose-border);
+  color: #f7f2f3;
+}
+
+.bg-blossom {
+  background: var(--cal-blossom);
+  border-left-color: var(--cal-blossom-border);
+  color: #feeff3;
+}
+
+.bg-orchid {
+  background: var(--cal-orchid);
+  border-left-color: var(--cal-orchid-border);
+  color: #f8eafb;
+}
+
+.bg-amethyst {
+  background: var(--cal-amethyst);
+  border-left-color: var(--cal-amethyst-border);
+  color: #f1ebfb;
+}
+
+/* Week view: the day header stays fixed, only the timeline scrolls. Header,
+   all-day row and timeline share the same 7 columns: 44px hour-label gutter
+   on the left, 6px on the right for the timeline's scrollbar. */
 .view-week {
   display: flex;
   flex-direction: column;
@@ -1050,7 +1299,7 @@ body {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding-bottom: 12px;
+  padding: 0 6px 12px 44px;
   margin-bottom: 12px;
 }
 
@@ -1059,6 +1308,16 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 4px 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* Click opens that day in Day */
+.day-col-header:hover,
+.day-col-header:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .day-name {
@@ -1088,13 +1347,11 @@ body {
   box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
 }
 
-/* All-day row between the week header and the columns, same 7-column grid
-   as .week-grid (padding-right matches its scrollbar gutter) */
+/* All-day row between the week header and the timeline */
 .week-allday {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0 6px 12px 0;
+  padding: 0 6px 12px 44px;
   margin-bottom: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   max-height: 96px;
@@ -1106,17 +1363,14 @@ body {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding-right: 8px;
+  padding: 0 3px;
 }
 
 .week-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
   flex: 1 1 0;
   min-height: 0;
-  gap: 12px;
   overflow-y: auto;
-  padding-right: 6px;
+  padding: 10px 0 20px 44px;
 }
 
 .week-grid::-webkit-scrollbar {
@@ -1128,31 +1382,213 @@ body {
   border-radius: 10px;
 }
 
+/* 24 hours at 60px, an hour line every 60px behind the columns */
+.week-timeline {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: calc(24 * 60px);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 60px;
+}
+
+/* top set inline at 60px per hour, in the gutter left of the columns */
+.week-time-label {
+  position: absolute;
+  left: -44px;
+  width: 38px;
+  margin-top: -8px;
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .day-col {
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 8px;
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.day-col:last-child {
-  border-right: none;
-}
-
+/* top / height set inline from start / end at 60px per hour */
 .week-event {
-  padding: 8px;
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  padding: 3px 5px;
   border-radius: 6px;
-  font-size: 0.75rem;
-  border-left: 3px solid;
-  line-height: 1.3;
+  font-size: 0.72rem;
+  /* width + style only: the shorthand would reset the .bg-* border color
+     (declared earlier) to currentColor */
+  border-left-width: 3px;
+  border-left-style: solid;
+  line-height: 1.25;
   font-weight: 500;
+  overflow: hidden;
   overflow-wrap: anywhere;
   transition: opacity 0.2s;
 }
 
+.week-event-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under 36px tall: time + title on one line, cut with an ellipsis */
+.week-event.is-short {
+  padding-block: 2px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+
 .week-event:hover {
   opacity: 0.8;
+  z-index: 10;
+}
+
+/* Day, Week and all-day chips: events that already ended are dimmed (also on
+   hover); the one in progress glows in its border color (--event-glow, set
+   inline). Updated by the card's minute tick. */
+.event,
+.allday-chip {
+  transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
+}
+
+.is-past,
+.week-event.is-past:hover {
+  opacity: 0.45;
+}
+
+.is-now {
+  box-shadow: 0 0 0 1px var(--event-glow), 0 0 16px var(--event-glow);
+}
+
+/* Events and all-day chips open the detail popover (click, Enter, Space) */
+.event,
+.week-event,
+.allday-chip {
+  cursor: pointer;
+}
+
+.event:focus-visible,
+.week-event:focus-visible,
+.allday-chip:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+/* Event detail popover: glass panel inside .calendar-container, outside the
+   scroll of .cal-body; left / top are set by CalendarEventPopover */
+.cal-popover {
+  position: absolute;
+  z-index: 30;
+  width: min(320px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: rgba(24, 24, 30, 0.88);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-top-color: rgba(255, 255, 255, 0.25);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.cal-popover:focus {
+  outline: none;
+}
+
+.cal-popover-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  color: #e8e8ee;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cal-popover-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.cal-popover-close svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.cal-popover-title {
+  padding-right: 32px; /* clear of the X */
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cal-popover-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.cal-popover-row svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 1px;
+}
+
+.cal-popover-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin: 4px 3px 0;
+  border-radius: 50%;
+}
+
+.cal-popover-time {
+  color: var(--text-main);
+}
+
+.cal-popover-link {
+  color: #00e5ff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.cal-popover-link:hover {
+  text-decoration: underline;
+}
+
+.cal-popover-desc {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
 }
 
 /* Network Module */

@@ -17,8 +17,9 @@ export interface GoogleCalendarState {
   email: string | null;
   events: CalendarEvent[];
   isRefreshing: boolean;
-  isOffline: boolean; // the last refresh failed and there are previous events
-  loadError: boolean; // the load failed and there are no previous events
+  isWeekLoading: boolean; // the shown week has no events loaded nor cached yet
+  isOffline: boolean; // the last refresh failed and the week has cached events
+  loadError: boolean; // the load failed and the week has no cached events
   notice: CalendarNotice | null;
   signIn: () => void; // redirect to /auth/start
   refresh: () => void;
@@ -40,31 +41,49 @@ function removeAuthNoticeParam() {
 
 // Connection and events of the week starting at `weekStart`
 // (Monday 00:00 local). Loads on mount, every hour, on manual refresh and
-// whenever `weekStart` changes.
+// whenever `weekStart` changes; the hourly and manual loads only reload the
+// shown week. Every loaded week stays in an in-memory cache while the hook is
+// mounted: a cached week shows at once and reloads in the background. The
+// cache is emptied on sign out and whenever the status stops being `ready`.
 export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
   const [status, setStatus] = useState<CalendarStatus>('loading');
   const [email, setEmail] = useState<string | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(true); // the mount load
+  const [isWeekLoading, setIsWeekLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<CalendarNotice | null>(readAuthNotice);
 
   const syncIdRef = useRef(0); // only the latest sync may write state
-  const hasLoadedRef = useRef(false); // a load succeeded for the shown account
+  // Loaded events per week, keyed by the week's Monday 00:00 getTime()
+  const weekCacheRef = useRef(new Map<number, CalendarEvent[]>());
   const weekStartMs = weekStart.getTime();
 
   const clearEvents = useCallback(() => {
-    hasLoadedRef.current = false;
+    weekCacheRef.current.clear();
     setEvents([]);
+    setIsWeekLoading(false);
     setIsOffline(false);
     setLoadError(false);
   }, []);
 
-  const markLoadFailure = useCallback(() => {
-    if (hasLoadedRef.current) setIsOffline(true);
+  const markLoadFailure = useCallback((requestedWeekMs: number) => {
+    if (weekCacheRef.current.has(requestedWeekMs)) setIsOffline(true);
     else setLoadError(true);
+    setIsWeekLoading(false);
   }, []);
+
+  // On mount and week change: the cached events of the new week (or none,
+  // with isWeekLoading) until its load arrives
+  const showCachedWeek = useCallback(() => {
+    const cached = weekCacheRef.current.get(weekStartMs);
+    setEvents(cached ?? []);
+    setIsWeekLoading(!cached);
+    setIsOffline(false);
+    setLoadError(false);
+    setIsRefreshing(true);
+  }, [weekStartMs]);
 
   // Drops any in-flight sync: only the latest one may write state
   const invalidateSync = useCallback(() => {
@@ -75,6 +94,8 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
   const sync = useCallback(async () => {
     const syncId = ++syncIdRef.current;
     const isStale = () => syncId !== syncIdRef.current;
+    // The cache is written with the requested week, not the one shown later
+    const requestedWeekMs = weekStartMs;
     try {
       let session;
       try {
@@ -82,7 +103,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
       } catch (error) {
         if (isStale()) return;
         console.error('Calendar status failed:', error);
-        markLoadFailure();
+        markLoadFailure(requestedWeekMs);
         return;
       }
       if (isStale()) return;
@@ -104,13 +125,14 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
         return;
       }
 
-      const start = new Date(weekStartMs);
+      const start = new Date(requestedWeekMs);
       const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
       try {
         const loaded = await fetchCalendarEvents(start, end);
         if (isStale()) return;
-        hasLoadedRef.current = true;
+        weekCacheRef.current.set(requestedWeekMs, loaded);
         setEvents(loaded);
+        setIsWeekLoading(false);
         setIsOffline(false);
         setLoadError(false);
         setStatus('ready');
@@ -126,7 +148,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
           setStatus('local-only');
         } else {
           console.error('Calendar events failed:', error);
-          markLoadFailure();
+          markLoadFailure(requestedWeekMs);
           setStatus('ready');
         }
       }
@@ -141,6 +163,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
 
   // Mount, every hour and on week change (sync's identity follows weekStart)
   useEffect(() => {
+    showCachedWeek();
     void sync();
     const intervalId = setInterval(() => {
       setIsRefreshing(true);
@@ -150,7 +173,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
       clearInterval(intervalId);
       invalidateSync(); // drop the in-flight sync on unmount / week change
     };
-  }, [sync, invalidateSync]);
+  }, [sync, invalidateSync, showCachedWeek]);
 
   const signIn = useCallback(() => {
     setNotice(null);
@@ -183,6 +206,7 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
     email,
     events,
     isRefreshing,
+    isWeekLoading,
     isOffline,
     loadError,
     notice,
