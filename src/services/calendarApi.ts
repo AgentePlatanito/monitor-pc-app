@@ -18,6 +18,11 @@ interface CalendarEventDto {
   end: string; // exclusive, same format
   allDay: boolean;
   color: CalendarColor;
+  calendarName: string;
+  location: string | null;
+  description: string | null; // plain text, ≤ 1000 characters
+  htmlLink: string | null;
+  meetLink: string | null;
 }
 
 export class CalendarHttpError extends Error {
@@ -53,6 +58,11 @@ function toCalendarEvent(dto: CalendarEventDto): CalendarEvent {
     end: parseEventDate(dto.end, dto.allDay),
     allDay: dto.allDay,
     color: dto.color,
+    calendarName: dto.calendarName,
+    location: dto.location,
+    description: dto.description,
+    htmlLink: dto.htmlLink,
+    meetLink: dto.meetLink,
   };
 }
 

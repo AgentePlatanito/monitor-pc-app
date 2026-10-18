@@ -1,15 +1,23 @@
 // Google Calendar API reader (spec 13): visible calendars, their events in a
 // time range, color mapping and the DTO sent to the browser. Only fetch.
 
-const API_BASE = 'https://www.googleapis.com/calendar/v3';
+const API_BASE ='https://www.googleapis.com/calendar/v3';
 export const CALENDAR_API_TIMEOUT_MS = 10_000;
 const MAX_RESULTS = 250; // no paging: enough for a personal week
 
-// Same union as src/types/calendar.ts; the server keeps its own copy because
+// Same unions as src/types/calendar.ts; the server keeps its own copy because
 // it is compiled by tsconfig.node.json.
-export type CalendarColor =
+export type CalendarEventColor =
   | 'lavender' | 'sage' | 'grape' | 'flamingo' | 'banana' | 'tangerine'
   | 'peacock' | 'graphite' | 'blueberry' | 'basil' | 'tomato';
+
+export type CalendarListColor =
+  | 'cocoa' | 'brick' | 'cherry' | 'coral' | 'pumpkin' | 'mango'
+  | 'mint' | 'emerald' | 'lime' | 'pistachio' | 'lemon' | 'citron'
+  | 'seafoam' | 'aqua' | 'sky' | 'cobalt' | 'periwinkle' | 'wisteria'
+  | 'silver' | 'birch' | 'rose' | 'blossom' | 'orchid' | 'amethyst';
+
+export type CalendarColor = CalendarEventColor | CalendarListColor;
 
 export interface CalendarEventDto {
   id: string; // `${calendarId}|${eventId}`
@@ -18,10 +26,25 @@ export interface CalendarEventDto {
   end: string; // exclusive, same format
   allDay: boolean;
   color: CalendarColor;
+  calendarName: string; // summaryOverride ?? summary of the calendar
+  location: string | null;
+  description: string | null; // plain text, ≤ DESCRIPTION_MAX_LENGTH
+  htmlLink: string | null; // the event in Google Calendar
+  meetLink: string | null; // Google's hangoutLink
 }
 
+const DESCRIPTION_MAX_LENGTH = 1000;
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+};
+
 // Google event colorId '1'..'11' in order, with Google's reference hex.
-const GOOGLE_COLORS: ReadonlyArray<[CalendarColor, string]> = [
+const EVENT_COLORS: ReadonlyArray<[CalendarEventColor, string]> = [
   ['lavender', '#7986cb'],
   ['sage', '#33b679'],
   ['grape', '#8e24aa'],
@@ -34,6 +57,38 @@ const GOOGLE_COLORS: ReadonlyArray<[CalendarColor, string]> = [
   ['basil', '#0b8043'],
   ['tomato', '#d50000'],
 ];
+
+// Google calendar colorId '1'..'24' in order, with the reference hex of the
+// `calendar` palette of GET /colors. The names are the app's own: the API only
+// exposes ids.
+const CALENDAR_LIST_COLORS: ReadonlyArray<[CalendarListColor, string]> = [
+  ['cocoa', '#ac725e'],
+  ['brick', '#d06b64'],
+  ['cherry', '#f83a22'],
+  ['coral', '#fa573c'],
+  ['pumpkin', '#ff7537'],
+  ['mango', '#ffad46'],
+  ['mint', '#42d692'],
+  ['emerald', '#16a765'],
+  ['lime', '#7bd148'],
+  ['pistachio', '#b3dc6c'],
+  ['lemon', '#fbe983'],
+  ['citron', '#fad165'],
+  ['seafoam', '#92e1c0'],
+  ['aqua', '#9fe1e7'],
+  ['sky', '#9fc6e7'],
+  ['cobalt', '#4986e7'],
+  ['periwinkle', '#9a9cff'],
+  ['wisteria', '#b99aff'],
+  ['silver', '#c2c2c2'],
+  ['birch', '#cabdbf'],
+  ['rose', '#cca6ac'],
+  ['blossom', '#f691b2'],
+  ['orchid', '#cd74e6'],
+  ['amethyst', '#a47ae2'],
+];
+
+const ALL_COLORS: ReadonlyArray<[CalendarColor, string]> = [...EVENT_COLORS, ...CALENDAR_LIST_COLORS];
 const FALLBACK_COLOR: CalendarColor = 'peacock';
 
 export class CalendarApiError extends Error {
@@ -47,7 +102,10 @@ interface CalendarListEntry {
   id: string;
   primary?: boolean;
   selected?: boolean;
+  colorId?: string;
   backgroundColor?: string;
+  summary?: string;
+  summaryOverride?: string;
 }
 
 interface EventDateTime {
@@ -62,6 +120,32 @@ interface GoogleEvent {
   colorId?: string;
   start?: EventDateTime;
   end?: EventDateTime;
+  location?: string;
+  description?: string;
+  htmlLink?: string;
+  hangoutLink?: string;
+}
+
+/**
+ * Google descriptions may be HTML: strips the tags (<br> and </p> become line
+ * breaks), decodes the common entities, collapses repeated line breaks and
+ * cuts the result to DESCRIPTION_MAX_LENGTH. Sent as plain text, never as HTML.
+ */
+function toPlainText(html: string | undefined): string | null {
+  if (!html) return null;
+  const text = html
+    .replace(/<br\s*\/?>|<\/p\s*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITIES[entity])
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+  return text ? text.slice(0, DESCRIPTION_MAX_LENGTH) : null;
+}
+
+function nonEmpty(value: string | undefined): string | null {
+  return value?.trim() || null;
 }
 
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -71,13 +155,13 @@ function hexToRgb(hex: string): [number, number, number] | null {
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
 }
 
-/** Nearest of the 11 Google colors by RGB distance. */
+/** Nearest of the 35 colors (11 event + 24 calendar) by RGB distance. */
 export function nearestCalendarColor(hex: string | undefined): CalendarColor {
   const rgb = hex ? hexToRgb(hex) : null;
   if (!rgb) return FALLBACK_COLOR;
   let best = FALLBACK_COLOR;
   let bestDistance = Infinity;
-  for (const [name, referenceHex] of GOOGLE_COLORS) {
+  for (const [name, referenceHex] of ALL_COLORS) {
     const [r, g, b] = hexToRgb(referenceHex)!;
     const distance = (r - rgb[0]) ** 2 + (g - rgb[1]) ** 2 + (b - rgb[2]) ** 2;
     if (distance < bestDistance) {
@@ -88,9 +172,26 @@ export function nearestCalendarColor(hex: string | undefined): CalendarColor {
   return best;
 }
 
-function eventColorFromId(colorId: string | undefined): CalendarColor | null {
+function eventColorFromId(colorId: string | undefined): CalendarEventColor | null {
   const index = Number(colorId) - 1;
-  return Number.isInteger(index) && GOOGLE_COLORS[index] ? GOOGLE_COLORS[index][0] : null;
+  return Number.isInteger(index) && EVENT_COLORS[index] ? EVENT_COLORS[index][0] : null;
+}
+
+/** Exact calendar color when the calendar's hex is still the reference one of its colorId. */
+function calendarListColor(calendar: CalendarListEntry): CalendarListColor | null {
+  const index = Number(calendar.colorId) - 1;
+  const entry = Number.isInteger(index) ? CALENDAR_LIST_COLORS[index] : undefined;
+  if (!entry || calendar.backgroundColor?.toLowerCase() !== entry[1]) return null;
+  return entry[0];
+}
+
+/** Event colorId, then the calendar's exact palette color, then the nearest of the 35. */
+function resolveColor(calendar: CalendarListEntry, event: GoogleEvent): CalendarColor {
+  return (
+    eventColorFromId(event.colorId) ??
+    calendarListColor(calendar) ??
+    nearestCalendarColor(calendar.backgroundColor)
+  );
 }
 
 async function getJson(path: string, accessToken: string, query: Record<string, string>): Promise<unknown> {
@@ -145,7 +246,12 @@ function toDto(calendar: CalendarListEntry, event: GoogleEvent): CalendarEventDt
     start,
     end,
     allDay,
-    color: eventColorFromId(event.colorId) ?? nearestCalendarColor(calendar.backgroundColor),
+    color: resolveColor(calendar, event),
+    calendarName: nonEmpty(calendar.summaryOverride) ?? nonEmpty(calendar.summary) ?? calendar.id,
+    location: nonEmpty(event.location),
+    description: toPlainText(event.description),
+    htmlLink: nonEmpty(event.htmlLink),
+    meetLink: nonEmpty(event.hangoutLink),
   };
 }
 
