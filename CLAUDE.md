@@ -12,6 +12,7 @@ Liquid Glass System Monitor — a React + Vite dashboard that visualizes PC hard
 - `npm run build` — type-check (`tsc -b`) then production build with Vite
 - `npm run lint` — run ESLint over the project
 - `npm run preview` — preview the production build locally
+- `scripts\monitor.bat [start|stop|restart|status|build]` (no argument → menu) — runs the whole stack in the background: LibreHardwareMonitor elevated through the `MonitorPC-LibreHardwareMonitor` scheduled task (created once with a UAC prompt), go2rtc, and `vite preview` on 4173. It only runs `vite build` (no `tsc`) when build inputs are newer than `dist/.build-stamp`, and restarts the preview after a build or a `server/` change. `stop` also closes LHM.
 
 There is no test runner configured in this project.
 
