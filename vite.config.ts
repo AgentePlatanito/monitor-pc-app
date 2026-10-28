@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { calendarPlugin } from './server/calendarPlugin.ts'
+import { notesPlugin } from './server/notesPlugin.ts'
 import { ptzPlugin } from './server/ptzPlugin.ts'
 
 // Only go2rtc's WebRTC signaling route is forwarded; the rest of its API
@@ -13,12 +14,12 @@ const go2rtcProxy = {
 }
 
 // https://vite.dev/config/
-// ptzPlugin and calendarPlugin read their credentials (no VITE_ prefix) in
-// Node only; they never reach the client bundle.
+// ptzPlugin, calendarPlugin and notesPlugin read their credentials (no VITE_
+// prefix) in Node only; they never reach the client bundle.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), ptzPlugin(env), calendarPlugin(env)],
+    plugins: [react(), ptzPlugin(env), calendarPlugin(env), notesPlugin(env)],
     server: {
       host: true, // expose on the local network (0.0.0.0), not just localhost
       proxy: go2rtcProxy,
