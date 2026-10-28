@@ -3,14 +3,16 @@
 // uses). Google credentials come from .env via loadEnv and stay in this Node
 // process. Everything is localhost only: a LAN browser just gets a message.
 //
-//   GET  /api/calendar/status         { configured, isLocal, email } (anyone)
-//   GET  /api/calendar/auth/start     302 to Google (calendar consent)
-//   GET  /api/calendar/auth/callback  stores the token, 302 /
+//   GET  /api/calendar/status         { configured, isLocal, email, tasksGranted } (anyone)
+//   GET  /api/calendar/auth/start     302 to Google (calendar + optional tasks consent);
+//        ?return=tasks makes a successful callback land on /?view=tasks
+//   GET  /api/calendar/auth/callback  stores the token, 302 / (or /?view=tasks)
 //   POST /api/calendar/signout        forgets the token (memory + file), 204
 //   GET  /api/calendar/events?start=ISO&end=ISO  CalendarEventDto[]:
 //        401 not signed in, 400 bad range (> 14 days),
 //        502 Google / network failure, 503 not configured
 // Every route but /status answers 403 to non-local requests.
+// /api/tasks/* (spec 15) is routed to tasksRoutes.ts with the same token.
 //
 // The refresh token is kept in memory and in .calendar-token (encrypted, see
 // calendarTokenStore.ts), so the calendar stays connected across restarts.
@@ -20,6 +22,7 @@ import type { Connect, Plugin } from 'vite';
 import { deleteToken, loadToken, saveToken } from './calendarTokenStore.ts';
 import {
   CALENDAR_SCOPE,
+  TASKS_SCOPE,
   buildAuthUrl,
   createPkcePair,
   decodeIdToken,
@@ -30,6 +33,7 @@ import {
   refreshAccessToken,
 } from './googleOAuth.ts';
 import { fetchVisibleEvents } from './googleCalendarApi.ts';
+import { handleTasksRequest, type TasksRouteContext } from './tasksRoutes.ts';
 
 const MIN_TOKEN_SECRET_LENGTH = 32;
 const AUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -40,10 +44,12 @@ const MAX_EVENTS_RANGE_MS = 14 * 24 * 60 * 60 * 1000;
 class CalendarNotConnectedError extends Error {}
 
 type AuthFailure = 'denied' | 'scope' | 'error';
+type AuthReturn = 'home' | 'tasks';
 
 interface CalendarToken {
   email: string;
   refreshToken: string;
+  scope: string | undefined; // granted scopes; undefined = saved before spec 15
   accessToken: string | null;
   accessTokenExpiresAt: number; // epoch ms
 }
@@ -51,6 +57,7 @@ interface CalendarToken {
 interface PendingAuthState {
   codeVerifier: string;
   port: string;
+  returnTo: AuthReturn;
   expiresAt: number;
 }
 
@@ -139,7 +146,13 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
     if (!config || calendarToken) return;
     const stored = loadToken(config.tokenSecret, config.allowedEmail);
     if (stored) {
-      calendarToken = { email: stored.email, refreshToken: stored.refreshToken, accessToken: null, accessTokenExpiresAt: 0 };
+      calendarToken = {
+        email: stored.email,
+        refreshToken: stored.refreshToken,
+        scope: stored.scope,
+        accessToken: null,
+        accessTokenExpiresAt: 0,
+      };
     }
   }
 
@@ -157,9 +170,11 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
   function startAuth(cfg: CalendarConfig, req: IncomingMessage, res: ServerResponse) {
     pruneAuthStates();
     const port = hostPort(req);
+    const query = new URL(req.url ?? '', 'http://localhost').searchParams;
+    const returnTo: AuthReturn = query.get('return') === 'tasks' ? 'tasks' : 'home';
     const state = randomToken();
     const { codeVerifier, codeChallenge } = createPkcePair();
-    pendingAuthStates.set(state, { codeVerifier, port, expiresAt: Date.now() + AUTH_STATE_TTL_MS });
+    pendingAuthStates.set(state, { codeVerifier, port, returnTo, expiresAt: Date.now() + AUTH_STATE_TTL_MS });
     redirect(
       res,
       buildAuthUrl({
@@ -172,8 +187,9 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
     );
   }
 
-  // Stores the token (memory + file) on success; nothing is stored on failure.
-  async function completeAuth(cfg: CalendarConfig, query: URLSearchParams): Promise<AuthFailure | null> {
+  // Stores the token (memory + file) on success and returns where to land;
+  // nothing is stored on failure.
+  async function completeAuth(cfg: CalendarConfig, query: URLSearchParams): Promise<AuthFailure | AuthReturn> {
     const state = query.get('state') ?? '';
     const pending = pendingAuthStates.get(state);
     pendingAuthStates.delete(state);
@@ -205,32 +221,44 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
       return 'error';
     }
 
-    // A new login replaces the previous token.
+    // A new login replaces the previous token. The Tasks scope is optional:
+    // whatever Google granted is kept so /status can report tasksGranted.
+    const scope = token.scope ?? '';
     calendarToken = {
       email: identity.email,
       refreshToken: token.refresh_token,
+      scope,
       accessToken: token.access_token,
       accessTokenExpiresAt: Date.now() + token.expires_in * 1000,
     };
     try {
-      saveToken({ email: identity.email, refreshToken: token.refresh_token, savedAt: Date.now() }, cfg.tokenSecret);
+      saveToken(
+        { email: identity.email, refreshToken: token.refresh_token, savedAt: Date.now(), scope },
+        cfg.tokenSecret,
+      );
     } catch (error) {
       // Still connected until the next restart.
       console.error(`[calendar] could not save .calendar-token: ${(error as Error).message}`);
     }
-    return null;
+    return pending.returnTo;
   }
 
   async function handleCallback(cfg: CalendarConfig, req: IncomingMessage, res: ServerResponse) {
     const query = new URL(req.url ?? '', 'http://localhost').searchParams;
-    let failure: AuthFailure | null;
+    let result: AuthFailure | AuthReturn;
     try {
-      failure = await completeAuth(cfg, query);
+      result = await completeAuth(cfg, query);
     } catch (error) {
       console.error(`[calendar] sign-in failed: ${(error as Error).message}`);
-      failure = 'error';
+      result = 'error';
     }
-    redirect(res, failure ? `/?calendarAuth=${failure}` : '/');
+    if (result === 'home') redirect(res, '/');
+    else if (result === 'tasks') redirect(res, '/?view=tasks');
+    else redirect(res, `/?calendarAuth=${result}`);
+  }
+
+  function tasksGranted(): boolean {
+    return calendarToken !== null && hasScope(calendarToken.scope, TASKS_SCOPE);
   }
 
   // Concurrent /events requests share a single refresh.
@@ -312,6 +340,7 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
         configured: config !== null,
         isLocal,
         email: isLocal ? (calendarToken?.email ?? null) : null,
+        tasksGranted: isLocal && tasksGranted(),
       });
       return;
     }
@@ -340,8 +369,29 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
     }
   }
 
+  const tasksContext: TasksRouteContext = {
+    isLocalRequest,
+    isConfigured: config !== null,
+    isSignedIn: () => calendarToken !== null,
+    tasksGranted,
+    getAccessToken: async () => {
+      if (!config) return null;
+      try {
+        return await getAccessToken(config);
+      } catch (error) {
+        if (error instanceof CalendarNotConnectedError) return null;
+        throw error;
+      }
+    },
+  };
+
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     const pathname = (req.url ?? '').split('?')[0];
+    const tasksMatch = /^\/api\/tasks\/(.+?)\/?$/.exec(pathname);
+    if (tasksMatch) {
+      handleTasksRequest(tasksMatch[1], req, res, tasksContext);
+      return;
+    }
     const match = /^\/api\/calendar\/(.+?)\/?$/.exec(pathname);
     if (!match) {
       next();

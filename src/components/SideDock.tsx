@@ -1,5 +1,5 @@
 import type { Icon } from '@phosphor-icons/react';
-import { CornersIn, CornersOut, Cpu, House, Timer, VideoCamera } from '@phosphor-icons/react';
+import { CornersIn, CornersOut, Cpu, House, ListChecks, Timer, VideoCamera } from '@phosphor-icons/react';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { formatTime } from '../hooks/usePomodoroTimer';
 import type { AppView } from '../App';
@@ -7,6 +7,7 @@ import type { PomodoroState } from '../types/pomodoro';
 
 const DOCK_ITEMS: { view: AppView; label: string; icon: Icon }[] = [
   { view: 'home', label: 'Home', icon: House },
+  { view: 'tasks', label: 'Tasks', icon: ListChecks },
   { view: 'system', label: 'System', icon: Cpu },
   { view: 'pomodoro', label: 'Focus', icon: Timer },
   { view: 'camera', label: 'Camera', icon: VideoCamera },

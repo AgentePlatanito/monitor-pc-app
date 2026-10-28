@@ -11,6 +11,7 @@ import NetworkCard from './components/NetworkCard';
 import PomodoroCard from './components/PomodoroCard';
 import CameraCard from './components/CameraCard';
 import CalendarCard from './components/CalendarCard';
+import TasksCard from './components/TasksCard';
 import SideDock from './components/SideDock';
 import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
@@ -30,7 +31,23 @@ const SKELETON_MODULES = [
   'module-network',
 ];
 
-export type AppView = 'home' | 'system' | 'pomodoro' | 'camera';
+export type AppView = 'home' | 'tasks' | 'system' | 'pomodoro' | 'camera';
+
+const VIEW_PARAM = 'view';
+
+// `?view=tasks` is left by the Google sign-in started from the Tasks card
+// (spec 15). Read once when the module loads (not in a state initializer,
+// which StrictMode may run twice) and removed from the URL right away.
+function readViewParam(): AppView | null {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(VIEW_PARAM)) return null;
+  const value = url.searchParams.get(VIEW_PARAM);
+  url.searchParams.delete(VIEW_PARAM);
+  window.history.replaceState(window.history.state, '', url);
+  return value === 'tasks' ? 'tasks' : null;
+}
+
+const INITIAL_VIEW_PARAM = readViewParam();
 
 function App() {
   // Lives in App (not PomodoroCard) so the timer, sounds and notifications
@@ -51,10 +68,12 @@ function App() {
   // The view itself is never persisted: it is derived from the restored timer
   // phase, so an active (running or paused) session reopens the Pomodoro view.
   // Anything else (including a session that reached 'done' while the tab was
-  // closed) opens Home.
-  const [view, setView] = useState<AppView>(() =>
-    pomodoro.state.phase === 'focus' || pomodoro.state.phase === 'rest' ? 'pomodoro' : 'home',
-  );
+  // closed) opens Home. The only exception is coming back from the Tasks
+  // sign-in (`?view=tasks`), which opens Tasks.
+  const [view, setView] = useState<AppView>(() => {
+    if (INITIAL_VIEW_PARAM === 'tasks') return 'tasks';
+    return pomodoro.state.phase === 'focus' || pomodoro.state.phase === 'rest' ? 'pomodoro' : 'home';
+  });
   const [refreshRate, setRefreshRate] = useState<number | null>(1000);
   const { data, status, refresh } = useSensorData(refreshRate, view === 'system');
   const weather = useWeather();
@@ -94,6 +113,13 @@ function App() {
       <>
         {clockCard}
         <CalendarCard />
+      </>
+    );
+  } else if (view === 'tasks') {
+    modules = (
+      <>
+        <TasksCard />
+        {clockCard}
       </>
     );
   } else if (view === 'pomodoro') {

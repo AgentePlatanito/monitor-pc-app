@@ -9,6 +9,7 @@ export interface CalendarStatusDto {
   configured: boolean;
   isLocal: boolean; // loopback + Host localhost
   email: string | null; // connected account; always null when !isLocal
+  tasksGranted: boolean; // the stored token includes the Tasks scope (spec 15)
 }
 
 interface CalendarEventDto {

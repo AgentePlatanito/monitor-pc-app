@@ -11,7 +11,9 @@ const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 export const OAUTH_REQUEST_TIMEOUT_MS = 10_000;
 
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
-const LOCALHOST_SCOPES = ['openid', 'email', CALENDAR_SCOPE].join(' ');
+// Optional (spec 15): the calendar keeps working if the user unticks it.
+export const TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
+const LOCALHOST_SCOPES = ['openid', 'email', CALENDAR_SCOPE, TASKS_SCOPE].join(' ');
 
 export class GoogleOAuthError extends Error {
   /** OAuth error code from Google's JSON body (e.g. "invalid_grant"), if any. */
