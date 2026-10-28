@@ -3,7 +3,8 @@
 //
 // File (.calendar-token in the project root, git-ignored):
 //   JSON { v: 1, iv, tag, data } in base64, where data is
-//   JSON { email, refreshToken, savedAt } encrypted with AES-256-GCM.
+//   JSON { email, refreshToken, savedAt, scope? } encrypted with AES-256-GCM.
+//   scope (spec 15) is missing in files saved before Tasks: calendar only.
 // The key is derived from CALENDAR_TOKEN_SECRET, so the file alone is useless
 // without the .env.
 
@@ -20,6 +21,7 @@ export interface StoredToken {
   email: string;
   refreshToken: string;
   savedAt: number; // epoch ms
+  scope?: string; // granted scopes, space separated; absent = old file, calendar only
 }
 
 interface TokenFile {
@@ -79,7 +81,12 @@ export function loadToken(secret: string, allowedEmail: string): StoredToken | n
       deleteToken();
       return null;
     }
-    return { email: token.email, refreshToken: token.refreshToken, savedAt: token.savedAt ?? 0 };
+    return {
+      email: token.email,
+      refreshToken: token.refreshToken,
+      savedAt: token.savedAt ?? 0,
+      ...(typeof token.scope === 'string' ? { scope: token.scope } : {}),
+    };
   } catch (error) {
     console.warn(`[calendar] could not read .calendar-token (${(error as Error).message}); deleted`);
     deleteToken();

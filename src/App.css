@@ -213,13 +213,14 @@ body {
   }
 
   /* Full width in every mode: clock, calendar, gauge cards (gauge + stat bars),
-     Pomodoro and camera */
+     Pomodoro, camera and tasks */
   .module-clock,
   .module-calendar,
   .module-cpu,
   .module-gpu,
   .card.module-pomodoro,
-  .card.module-camera {
+  .card.module-camera,
+  .card.module-tasks {
     grid-column: span 2;
   }
 }
@@ -280,14 +281,16 @@ body {
     grid-row: 2;
   }
 
-  /* Focus / Camera: main module 14 + clock 6, both double height */
+  /* Focus / Camera / Tasks: main module 14 + clock 6, both double height */
   .dashboard[data-mode='pomodoro'] .module-pomodoro,
-  .dashboard[data-mode='camera'] .module-camera {
+  .dashboard[data-mode='camera'] .module-camera,
+  .dashboard[data-mode='tasks'] .module-tasks {
     grid-column: 1 / span 14;
     grid-row: 1 / span 2;
   }
   .dashboard[data-mode='pomodoro'] .module-clock,
-  .dashboard[data-mode='camera'] .module-clock {
+  .dashboard[data-mode='camera'] .module-clock,
+  .dashboard[data-mode='tasks'] .module-clock {
     grid-column: 15 / span 6;
     grid-row: 1 / span 2;
   }
@@ -2312,13 +2315,596 @@ body {
   color: var(--text-main);
 }
 
+/* --- Tasks module (spec 15) --- */
+/* Same pattern as .calendar-container: flex-basis 0 + min-height 0 so the card
+   never grows with its content, only each column scrolls. The header and the
+   non-ready states reuse the calendar's .cal-* classes. */
+.tasks-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative; /* the edit panel and the notice are placed inside it */
+}
+
+/* Three columns side by side from 640px, stacked below */
+.tasks-columns {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 639px) {
+  .tasks-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The column keeps the plain gray glass; each list (Debo red, Debería yellow,
+   Podría green) only adds one faint, heavily blurred wash in the middle.
+   Its color, like the count's, comes from --task-rgb. */
+.task-column {
+  --task-rgb: 255, 255, 255;
+  position: relative;
+  isolation: isolate; /* keeps the orbs' z-index inside the column */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.task-column[data-list='debo'] {
+  --task-rgb: 255, 69, 88;
+}
+
+.task-column[data-list='deberia'] {
+  --task-rgb: 255, 204, 64;
+}
+
+.task-column[data-list='podria'] {
+  --task-rgb: 52, 230, 130;
+}
+
+.task-column-orbs {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Centered ellipse fading to transparent, so the edges stay gray */
+.task-orb {
+  position: absolute;
+  top: 25%;
+  left: -10%;
+  width: 120%;
+  height: 50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--task-rgb), 1), transparent);
+  filter: blur(50px);
+  opacity: 0.20;
+}
+
+.task-column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.task-column-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-column-count {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  color: rgba(var(--task-rgb), 0.9);
+  background: rgba(var(--task-rgb), 0.12);
+}
+
+/* Each column scrolls on its own */
+.task-column-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+/* Stacked columns on phones: no inner scroll, the page scrolls */
+@media (max-width: 639px) {
+  .task-column-body {
+    flex: none;
+    overflow-y: visible;
+  }
+}
+
+.task-missing {
+  padding: 20px 14px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.task-item:hover:not([aria-disabled='true']) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.task-item[aria-disabled='true'] {
+  cursor: default;
+}
+
+.task-item.is-subtask {
+  margin-left: 26px;
+}
+
+.task-item.is-completed .task-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.task-item.is-pending {
+  opacity: 0.55;
+}
+
+.task-check {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.task-check:hover:not(:disabled) {
+  color: var(--gpu-color);
+}
+
+.task-check:disabled {
+  cursor: default;
+}
+
+.task-item.is-completed .task-check {
+  color: var(--gpu-color);
+}
+
+.task-spinner {
+  animation: spin 1s linear infinite;
+}
+
+.task-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-title {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.task-notes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-due,
+.task-progress {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.task-due.is-today {
+  color: #000;
+  background: var(--gpu-color);
+  border-color: var(--gpu-color);
+}
+
+.task-due.is-overdue {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.5);
+}
+
+.task-completed-section {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.task-completed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-completed-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Failed mutation notice, on top of the card for TASKS_ERROR_TOAST_MS */
+.tasks-toast {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(120, 24, 24, 0.9);
+  border: 1px solid rgba(255, 107, 107, 0.5);
+  box-shadow: var(--glass-shadow);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.tasks-toast svg {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Where a dragged task will land */
+.task-drop-indicator {
+  height: 3px;
+  margin: 2px 6px;
+  border-radius: 2px;
+  background: var(--gpu-color);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+  pointer-events: none;
+}
+
+.task-item[draggable='true'] {
+  cursor: grab;
+}
+
+.task-column-add {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+}
+
+/* New task (top of a column) and "Add subtask" (edit panel) */
+.task-add-input {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.task-add-input:focus {
+  border-color: var(--gpu-color);
+}
+
+.task-add-input:disabled {
+  opacity: 0.5;
+}
+
+/* Edit panel: glass panel centered inside .tasks-card, over the columns */
+.task-edit-panel {
+  position: absolute;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(400px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: rgba(24, 24, 30, 0.92);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-top-color: rgba(255, 255, 255, 0.25);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.task-edit-panel:focus {
+  outline: none;
+}
+
+.task-edit-title,
+.task-edit-notes,
+.task-edit-date-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  outline: none;
+}
+
+.task-edit-title {
+  width: calc(100% - 36px); /* clear of the X */
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.task-edit-notes {
+  resize: vertical;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.task-edit-date-input {
+  color-scheme: dark;
+}
+
+.task-edit-title:focus,
+.task-edit-notes:focus,
+.task-edit-date-input:focus {
+  border-color: var(--gpu-color);
+}
+
+.task-edit-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.task-edit-due {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-edit-due-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.task-edit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.task-edit-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.task-edit-chip:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.task-edit-chip.active,
+.task-edit-chip.active:hover:not(:disabled) {
+  color: #000;
+  background: var(--gpu-color);
+  border-color: var(--gpu-color);
+}
+
+.task-edit-chip.active:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.task-edit-subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-edit-subtask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-edit-subtask-title {
+  min-width: 0;
+  flex: 1;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.task-edit-subtask-title:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.task-edit-subtask.is-completed .task-edit-subtask-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.task-edit-subtask.is-completed .task-check {
+  color: var(--gpu-color);
+}
+
+.task-edit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.task-edit-spacer {
+  flex: 1;
+}
+
+.task-edit-confirm {
+  flex: 1;
+  font-weight: 600;
+}
+
+.task-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.task-edit-btn svg {
+  flex-shrink: 0;
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.task-edit-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.task-edit-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Variants repeat the :hover:not(:disabled) selector so the generic hover
+   above (higher specificity) doesn't repaint them grey */
+.task-edit-btn.is-primary,
+.task-edit-btn.is-primary:hover:not(:disabled) {
+  color: #000;
+  background: var(--gpu-color);
+  border-color: var(--gpu-color);
+}
+
+.task-edit-btn.is-danger,
+.task-edit-btn.is-danger:hover:not(:disabled) {
+  color: #fff;
+  background: #d64545;
+  border-color: #d64545;
+}
+
+.task-edit-btn.is-primary:hover:not(:disabled),
+.task-edit-btn.is-danger:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.task-edit-btn.is-danger-text {
+  padding-left: 10px;
+  padding-right: 10px;
+  color: #ff6b6b;
+  background: none;
+  border-color: transparent;
+}
+
+.task-edit-btn.is-danger-text:hover:not(:disabled) {
+  background: rgba(255, 107, 107, 0.12);
+  border-color: transparent;
+}
+
+/* "Open in Google Tasks": one line, so center the icon and keep the link
+   (and its underline) as wide as its text */
+.task-edit-panel .cal-popover-link {
+  align-self: flex-start;
+  align-items: center;
+}
+
+.task-edit-panel .cal-popover-link svg {
+  margin-top: 0;
+}
+
 /* --- Pomodoro & camera mode layout --- */
 /* Below the ultrawide grid the card sizes to content, so keep it tall enough
    that header, timer, controls and settings (or feed and PTZ sidebar) are
    never clipped */
 @media (max-width: 1399px) {
   .card.module-pomodoro,
-  .card.module-camera {
+  .card.module-camera,
+  .card.module-tasks {
     min-height: 520px;
   }
 }
@@ -2350,7 +2936,7 @@ body {
    - Home: big centered column
    - System: time/date on the left and weather on the right in one row, with
      the system controls slot absolutely positioned at the bottom
-   - Focus / Camera: compact column with the weather stacked */
+   - Focus / Camera / Tasks: compact column with the weather stacked */
 @media (min-width: 1400px) {
   .dashboard[data-mode='home'] .clock-wrapper {
     gap: 24px;
@@ -2393,19 +2979,23 @@ body {
   }
 
   .dashboard[data-mode='pomodoro'] .clock-wrapper,
-  .dashboard[data-mode='camera'] .clock-wrapper {
+  .dashboard[data-mode='camera'] .clock-wrapper,
+  .dashboard[data-mode='tasks'] .clock-wrapper {
     gap: 24px;
   }
   .dashboard[data-mode='pomodoro'] .clock-time,
-  .dashboard[data-mode='camera'] .clock-time {
+  .dashboard[data-mode='camera'] .clock-time,
+  .dashboard[data-mode='tasks'] .clock-time {
     font-size: 4.5rem;
   }
   .dashboard[data-mode='pomodoro'] .clock-date,
-  .dashboard[data-mode='camera'] .clock-date {
+  .dashboard[data-mode='camera'] .clock-date,
+  .dashboard[data-mode='tasks'] .clock-date {
     font-size: 1.2rem;
   }
   .dashboard[data-mode='pomodoro'] .weather-integrated,
-  .dashboard[data-mode='camera'] .weather-integrated {
+  .dashboard[data-mode='camera'] .weather-integrated,
+  .dashboard[data-mode='tasks'] .weather-integrated {
     margin-top: 15px;
     flex-direction: column;
     text-align: center;

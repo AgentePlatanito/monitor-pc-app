@@ -5,15 +5,16 @@ Un dashboard de monitorización de sistema elegante y minimalista, construido co
 ## ✨ Características Principales
 
 *   **Diseño Liquid Glass:** Tarjetas translúcidas con desenfoque de fondo avanzado (`backdrop-filter`), biseles 3D sutiles y sombras de alto contraste adaptadas para un entorno Dark Mode.
-*   **Dock lateral y 4 modos:** Un dock fijo a la izquierda es la única navegación: **Home**, **System**, **Focus** (Pomodoro) y **Camera**, más un botón **Full** para pantalla completa. En pantallas de menos de 640px el dock pasa a ser una barra horizontal abajo. Con una sesión Pomodoro activa, el botón Focus muestra el tiempo restante (`mm:ss`) y un punto rojo (focus) o verde (rest). La app abre en Home, o en Focus si había una sesión activa.
+*   **Dock lateral y 5 modos:** Un dock fijo a la izquierda es la única navegación: **Home**, **Tasks**, **System**, **Focus** (Pomodoro) y **Camera**, más un botón **Full** para pantalla completa. En pantallas de menos de 640px el dock pasa a ser una barra horizontal abajo. Con una sesión Pomodoro activa, el botón Focus muestra el tiempo restante (`mm:ss`) y un punto rojo (focus) o verde (rest). La app abre en Home, o en Focus si había una sesión activa.
 *   **CSS Grid Avanzado por modo:** En pantallas ultrawide (≥1400px) los módulos se distribuyen en una cuadrícula de 20 columnas × 2 filas:
     *   **Home:** Reloj (8 columnas) y Calendario (12), ambos a doble alto.
     *   **System:** Reloj, CPU y GPU arriba (10/5/5), y RAM, Almacenamiento, Energía y Red abajo (5 cada uno).
-    *   **Focus / Camera:** Pomodoro o Cámara (14 columnas) y Reloj (6), ambos a doble alto.
+    *   **Tasks / Focus / Camera:** Tareas, Pomodoro o Cámara (14 columnas) y Reloj (6), ambos a doble alto.
 
     Entre 640 y 1399px la cuadrícula tiene 2 columnas, y por debajo de 640px, 1. La referencia de diseño vigente es `resources/liquid_glass_calendar.html`.
 *   **Reloj con clima integrado:** El reloj aparece en todos los modos con el clima actual (ícono, °C, descripción y ubicación). En Home suma humedad, viento, lluvia y sensación térmica. En System incluye abajo el selector de intervalo de refresco ("Refresh:") y el aviso "Disconnected" si LibreHardwareMonitor no responde.
-*   **Google Calendar:** Card en Home con vista **Day** (franjas de 00:00 a 23:00, eventos de todo el día arriba, superposiciones lado a lado y línea de hora actual) y **Week** (lunes a domingo, hoy resaltado). Muestra los eventos de los calendarios visibles de tu cuenta de Google, solo desde la PC (`localhost`). Ver [Google Calendar](#-google-calendar).
+*   **Google Calendar:** Card en Home con vista **Day** (franjas de 00:00 a 23:00, eventos de todo el día arriba, superposiciones lado a lado y línea de hora actual) y **Week** (lunes a domingo, hoy resaltado). Muestra los eventos de los calendarios visibles de tu cuenta de Google, solo desde la PC (`localhost`). Ver [Google (Calendar + Tasks)](#-google-calendar--tasks).
+*   **Google Tasks:** Modo **Tasks** con tus listas "Debo 🔴", "Debería 🟡" y "Podría 🟢" de Google Tasks como 3 columnas: crear, editar (título, notas, fecha), completar, borrar, subtareas y mover arrastrando entre listas o dentro de una. Cada cambio espera la respuesta de Google. Solo desde la PC (`localhost`). Ver [Google (Calendar + Tasks)](#-google-calendar--tasks).
 *   **Gráficos SVG Nativos:** Velocímetros (Gauges) y gráficos de anillo (Donut charts) construidos puramente con SVG para máxima resolución y rendimiento sin librerías pesadas.
 *   **Iconografía Minimalista:** Integración con [Phosphor Icons](https://phosphoricons.com/) para una apariencia limpia y profesional.
 *   **Animaciones Fluidas:** Barras de progreso dinámicas y animaciones de rotación infinita para los ventiladores del sistema.
@@ -146,16 +147,16 @@ Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el 
 
 > ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede mover la cámara, igual que puede ver el video. No expongas el puerto de Vite fuera de la red local.
 
-## 📅 Google Calendar
+## 📅 Google (Calendar + Tasks)
 
-La card de calendario de Home lee los eventos de la semana de los calendarios **visibles** en tu Google Calendar (incluidos los suscritos). El servidor de Vite (`server/calendarPlugin.ts`) guarda el acceso; el navegador nunca ve las credenciales.
+La card de calendario de Home lee los eventos de la semana de los calendarios **visibles** en tu Google Calendar (incluidos los suscritos). El modo **Tasks** lee y escribe tus listas de Google Tasks. Las dos usan el mismo login: el servidor de Vite (`server/calendarPlugin.ts`) guarda el acceso; el navegador nunca ve las credenciales.
 
-**Solo funciona en la PC.** El login y los eventos solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). Desde otro dispositivo de la LAN, o desde `http://127.0.0.1`, la card muestra *"Google Calendar is only available on the PC"*.
+**Solo funciona en la PC.** El login, los eventos y las tareas solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). Desde otro dispositivo de la LAN, o desde `http://127.0.0.1`, las cards muestran *"Google Calendar is only available on the PC"* / *"Google Tasks is only available on the PC"*.
 
 ### 1. Google Cloud
 
-1. Crea un proyecto en [Google Cloud Console](https://console.cloud.google.com/) y habilita la **Google Calendar API**.
-2. Configura la pantalla de consentimiento como **External**, agrega el scope `.../auth/calendar.readonly` y publícala en **In production**. Con "Testing", Google vence el acceso a los 7 días. Para uso personal no hace falta verificarla: al iniciar sesión aparece el aviso "Google hasn't verified this app", que puedes saltar.
+1. Crea un proyecto en [Google Cloud Console](https://console.cloud.google.com/) y habilita la **Google Calendar API** y la **Google Tasks API**.
+2. Configura la pantalla de consentimiento como **External**, agrega los scopes `.../auth/calendar.readonly` y `.../auth/tasks`, y publícala en **In production**. Con "Testing", Google vence el acceso a los 7 días. Para uso personal no hace falta verificarla: al iniciar sesión aparece el aviso "Google hasn't verified this app", que puedes saltar.
 3. Crea un cliente OAuth de tipo **Web application** con estos redirect URIs:
    - `http://localhost:5173/api/calendar/auth/callback`
    - `http://localhost:4173/api/calendar/auth/callback`
@@ -175,7 +176,7 @@ CALENDAR_TOKEN_SECRET=...
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Si falta alguna, la card muestra "Google Calendar is not configured" y el resto de la app funciona igual.
+Si falta alguna, la card del calendario muestra "Google Calendar is not configured", la de Tasks "Google is not configured", y el resto de la app funciona igual. Tasks no necesita variables nuevas.
 
 ### 3. Uso
 
@@ -183,6 +184,13 @@ Si falta alguna, la card muestra "Google Calendar is not configured" y el resto 
 - El acceso queda guardado en `.calendar-token`, en la raíz del proyecto (cifrado con `CALENDAR_TOKEN_SECRET` e ignorado por git). **Sobrevive reinicios:** después de `stop-all.bat` + `start-all.bat` no hay que volver a iniciar sesión.
 - Para desconectar: botón **Sign out** en la card, o borrar `.calendar-token`. Si cambias `CALENDAR_TOKEN_SECRET` o revocas el acceso desde tu cuenta de Google, la card vuelve a pedir login.
 - Los eventos se recargan al entrar a Home, cada hora y con el botón de refresco.
+
+### 4. Google Tasks
+
+- En Google Tasks, las 3 listas se deben llamar **"Debo 🔴"**, **"Debería 🟡"** y **"Podría 🟢"** (sin importar mayúsculas, tildes, emojis ni espacios: "deberia" también vale). Una lista que no existe muestra *"List 'Podría 🟢' not found in Google Tasks"* en su columna; la app no la crea.
+- El permiso de Tasks es opcional en el login: si ya habías conectado el calendario antes de agregar Tasks, o destildas el permiso en la pantalla de Google, el calendario sigue funcionando y la card de Tasks muestra **Reconnect Google**. Pulsarlo e iniciar sesión **una vez** más da acceso a los dos, y al volver la app abre en Tasks.
+- **Sign out** (en cualquiera de las dos cards) desconecta el calendario y Tasks, porque comparten el token.
+- Las tareas se recargan al entrar a Tasks, cada 5 minutos, con el botón de refresco y después de cada cambio. No hay UI optimista: mientras Google responde, los controles quedan deshabilitados; si falla, aparece un aviso unos segundos.
 
 ## 🎨 Estructura del Diseño (Módulos)
 
