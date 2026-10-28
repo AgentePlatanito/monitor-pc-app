@@ -30,6 +30,14 @@ export interface TaskBoardDto {
   lists: TaskList[]; // always 3, in debo / deberia / podria order
 }
 
+// New task from the create panel; subtasks are titles, in display order
+export interface NewTask {
+  title: string;
+  notes?: string;
+  due?: string | null;
+  subtasks?: string[];
+}
+
 export interface TaskChanges {
   title?: string;
   notes?: string;

@@ -955,15 +955,6 @@ body {
   position: relative;
 }
 
-.cal-body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.cal-body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-}
-
 /* Day view all-day strip: above .cal-body, outside its scroll, aligned with
    the event area (60px label gutter + 10px event inset) */
 .cal-allday {
@@ -1376,15 +1367,6 @@ body {
   padding: 10px 0 20px 44px;
 }
 
-.week-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.week-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-}
-
 /* 24 hours at 60px, an hour line every 60px behind the columns */
 .week-timeline {
   position: relative;
@@ -1473,13 +1455,6 @@ body {
 .week-event,
 .allday-chip {
   cursor: pointer;
-}
-
-.event:focus-visible,
-.week-event:focus-visible,
-.allday-chip:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 2px;
 }
 
 /* Event detail popover: glass panel inside .calendar-container, outside the
@@ -1895,7 +1870,6 @@ body {
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  outline: none;
 }
 
 .glass-btn:hover {
@@ -1957,7 +1931,8 @@ body {
 
 .glass-input:focus {
   background: rgba(0, 0, 0, 0.5);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo);
 }
 
 /* Keep the text color; the dimming comes from .pomodoro-settings.is-disabled */
@@ -2635,7 +2610,9 @@ body {
 }
 
 .task-add-input:focus {
-  border-color: var(--gpu-color);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo);
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .task-add-input:disabled {
@@ -2690,10 +2667,22 @@ body {
   font-weight: 600;
 }
 
+/* Grows with its content from 3 to 10 lines, then scrolls (field-sizing; a
+   browser without it keeps rows="3" and the manual resize) */
 .task-edit-notes {
   resize: vertical;
   font-size: 0.85rem;
   line-height: 1.4;
+}
+
+@supports (field-sizing: content) {
+  .task-edit-notes {
+    field-sizing: content;
+    resize: none;
+    min-height: calc(3lh + 18px); /* + padding and border */
+    max-height: calc(10lh + 18px);
+    overflow-y: auto;
+  }
 }
 
 .task-edit-date-input {
@@ -2703,7 +2692,9 @@ body {
 .task-edit-title:focus,
 .task-edit-notes:focus,
 .task-edit-date-input:focus {
-  border-color: var(--gpu-color);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo);
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .task-edit-label {
@@ -2712,16 +2703,31 @@ body {
   color: var(--text-secondary);
 }
 
-.task-edit-due {
+.task-edit-due-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Generic panel block (spec 16): label row (name + value on the right) and
+   its content below */
+.task-edit-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.task-edit-due-buttons {
+.task-edit-field > .task-edit-label {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 12px;
+}
+
+.task-edit-field-value {
+  font-weight: 500;
+  color: var(--text-main);
 }
 
 .task-edit-chip {

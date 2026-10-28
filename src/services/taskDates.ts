@@ -31,6 +31,11 @@ export function dueLabel(due: string, now: Date): string {
   const today = todayKey(now);
   if (due === today) return 'Today';
   if (due === addDaysKey(today, 1)) return 'Tomorrow';
+  return dueDateLabel(due, now);
+}
+
+/** Always the date: 'Mon, Nov 3', or 'Mon, Nov 3, 2027' outside the current year. */
+export function dueDateLabel(due: string, now: Date): string {
   const date = keyToLocalDate(due);
   return date.toLocaleDateString(LOCALE, {
     weekday: 'short',

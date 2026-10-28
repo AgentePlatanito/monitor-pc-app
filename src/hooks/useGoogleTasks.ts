@@ -10,7 +10,7 @@ import {
   TasksHttpError,
   updateTaskRequest,
 } from '../services/tasksApi';
-import type { Task, TaskChanges, TaskList, TasksStatus } from '../types/tasks';
+import type { NewTask, Task, TaskChanges, TaskList, TasksStatus } from '../types/tasks';
 
 export interface GoogleTasksState {
   status: TasksStatus;
@@ -23,7 +23,7 @@ export interface GoogleTasksState {
   refresh: () => void;
   signIn: () => void; // → /api/calendar/auth/start?return=tasks
   signOut: () => void;
-  createTask: (listId: string, title: string, parentId?: string) => Promise<void>;
+  createTask: (listId: string, task: NewTask, parentId?: string) => Promise<void>;
   updateTask: (task: Task, changes: TaskChanges) => Promise<void>;
   deleteTask: (task: Task) => Promise<void>;
   moveTask: (task: Task, destinationListId: string, previousId: string | null) => Promise<void>;
@@ -187,11 +187,16 @@ export function useGoogleTasks(): GoogleTasksState {
     [sync],
   );
 
+  // The task, then its subtasks one by one. Google puts each new subtask
+  // first among its siblings, so they go in reverse to keep the given order.
   const createTask = useCallback(
-    (listId: string, title: string, parentId?: string) =>
-      mutate(parentId ?? creatingTaskId(listId), "Couldn't create the task", () =>
-        createTaskRequest(listId, title, parentId),
-      ),
+    (listId: string, task: NewTask, parentId?: string) =>
+      mutate(parentId ?? creatingTaskId(listId), "Couldn't create the task", async () => {
+        const created = await createTaskRequest(listId, task, parentId);
+        for (const subtaskTitle of [...(task.subtasks ?? [])].reverse()) {
+          await createTaskRequest(listId, { title: subtaskTitle }, created.id);
+        }
+      }),
     [mutate],
   );
 

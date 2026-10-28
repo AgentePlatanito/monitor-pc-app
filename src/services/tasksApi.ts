@@ -1,4 +1,4 @@
-import type { Task, TaskBoardDto, TaskChanges, TaskDto, TaskList } from '../types/tasks';
+import type { NewTask, Task, TaskBoardDto, TaskChanges, TaskDto, TaskList } from '../types/tasks';
 import { CALENDAR_AUTH_START_URL } from './calendarApi';
 
 // Same-origin routes served by server/tasksRoutes.ts (through the calendar
@@ -42,8 +42,13 @@ export async function fetchTaskBoard(): Promise<TaskList[]> {
   return board.lists;
 }
 
-export function createTaskRequest(listId: string, title: string, parentId?: string): Promise<TaskDto> {
-  return post<TaskDto>('/create', parentId ? { listId, title, parentId } : { listId, title });
+/** Creates one task (its `subtasks` are not sent: see useGoogleTasks). */
+export function createTaskRequest(listId: string, task: NewTask, parentId?: string): Promise<TaskDto> {
+  const body: Record<string, unknown> = { listId, title: task.title };
+  if (task.notes) body.notes = task.notes;
+  if (task.due) body.due = task.due;
+  if (parentId) body.parentId = parentId;
+  return post<TaskDto>('/create', body);
 }
 
 export function updateTaskRequest(task: Task, changes: TaskChanges): Promise<TaskDto> {
