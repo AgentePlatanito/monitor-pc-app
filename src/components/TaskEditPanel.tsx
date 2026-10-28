@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, CheckCircle, Circle, CircleNotch, Trash, X } from '@phosphor-icons/react';
-import { addDaysKey, dueLabel, todayKey } from '../services/taskDates';
+import { usePanelDismiss } from '../hooks/usePanelDismiss';
 import { taskTitle } from '../services/taskOrder';
 import type { Task, TaskChanges } from '../types/tasks';
+import TaskDueField from './TaskDueField';
 
 interface TaskEditPanelProps {
   task: Task;
@@ -37,52 +38,17 @@ function TaskEditPanel({
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
   const [due, setDue] = useState<string | null>(task.due);
-  const [isPickingDate, setIsPickingDate] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [newSubtask, setNewSubtask] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
-  const dateInputRef = useRef<HTMLInputElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  usePanelDismiss(panelRef, onClose);
 
   const isBusy = busyTaskId !== null;
   const isTopLevel = task.parentId === null;
-  const today = todayKey(now);
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true });
   }, [task.id]);
-
-  useEffect(() => {
-    const onKeyDown = (keyEvent: KeyboardEvent) => {
-      if (keyEvent.key === 'Escape') onCloseRef.current();
-    };
-    const onPointerDown = (pointerEvent: PointerEvent) => {
-      if (panelRef.current?.contains(pointerEvent.target as Node)) return;
-      onCloseRef.current();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('pointerdown', onPointerDown, { capture: true });
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('pointerdown', onPointerDown, { capture: true });
-    };
-  }, []);
-
-  // The native picker opens on "Pick date"; browsers without showPicker()
-  // still get the visible input
-  useEffect(() => {
-    if (!isPickingDate) return;
-    const input = dateInputRef.current;
-    input?.focus();
-    try {
-      input?.showPicker?.();
-    } catch {
-      // not allowed here: the visible input is enough
-    }
-  }, [isPickingDate]);
 
   const save = () => {
     const changes: TaskChanges = {};
@@ -122,44 +88,10 @@ function TaskEditPanel({
         rows={3}
       />
 
-      <div className="task-edit-due">
-        <span className="task-edit-label">{due ? dueLabel(due, now) : 'No date'}</span>
-        <div className="task-edit-due-buttons">
-          <button
-            type="button"
-            className={`task-edit-chip${due === today ? ' active' : ''}`}
-            onClick={() => setDue(today)}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            className={`task-edit-chip${due === addDaysKey(today, 1) ? ' active' : ''}`}
-            onClick={() => setDue(addDaysKey(today, 1))}
-          >
-            Tomorrow
-          </button>
-          <button type="button" className="task-edit-chip" onClick={() => setIsPickingDate(true)}>
-            Pick date
-          </button>
-          <button type="button" className="task-edit-chip" onClick={() => setDue(null)} disabled={due === null}>
-            Clear
-          </button>
-        </div>
-        {isPickingDate && (
-          <input
-            ref={dateInputRef}
-            type="date"
-            className="task-edit-date-input"
-            value={due ?? ''}
-            onChange={(event) => setDue(event.target.value || null)}
-            aria-label="Due date"
-          />
-        )}
-      </div>
+      <TaskDueField due={due} now={now} onChange={setDue} />
 
       {isTopLevel && (
-        <div className="task-edit-subtasks">
+        <div className="task-edit-field task-edit-subtasks">
           <div className="task-edit-label">Subtasks</div>
           {subtasks.map((subtask) => (
             <div key={subtask.id} className={`task-edit-subtask${subtask.completed ? ' is-completed' : ''}`}>

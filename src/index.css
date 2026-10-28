@@ -19,6 +19,15 @@
   --text-main: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.55);
 
+  /* Focus: the primary color (--gpu-color) in a soft tone */
+  --focus-ring: rgba(0, 229, 255, 0.5);
+  --focus-border: rgba(0, 229, 255, 0.4);
+  --focus-halo: 0 0 0 3px rgba(0, 229, 255, 0.1);
+
+  /* Scrollbars: thin, no track, thumb tinted with the primary on hover */
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(0, 229, 255, 0.35);
+
   /* Calendar event colors (Google Calendar names): translucent fill + solid border */
   --cal-flamingo: rgba(230, 124, 115, 0.2);
   --cal-flamingo-border: #e67c73;
@@ -98,6 +107,44 @@
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Keyboard focus ring (text fields mark focus with their own border) */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 6px wide: the week header reserves 6px on the right for it */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--focus-ring);
+}
+
+/* Browsers without ::-webkit-scrollbar (Firefox) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
 body {

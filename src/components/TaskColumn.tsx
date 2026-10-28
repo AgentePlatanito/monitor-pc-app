@@ -14,7 +14,8 @@ interface TaskColumnProps {
   dropIndex: number | null; // insertion index in this column, while hovered
   onToggleComplete: (task: Task) => void;
   onOpenTask: (task: Task) => void;
-  onCreateTask: (listId: string, title: string) => void;
+  creatingTitle: string; // title of the task being created, shown while it waits for Google
+  onAddTask: (listId: string) => void; // `+`: opens the create panel
   onDragStartTask: (task: Task) => void;
   onDragEndTask: () => void;
   onDragOverIndex: (listId: string | null, index: number) => void; // null: a column that takes no drops
@@ -24,9 +25,9 @@ interface TaskColumnProps {
 // One Google Tasks list: header with the name, the pending count and `+`,
 // pending tasks in "My order" with subtasks indented, and a collapsible
 // "Completed (n)" section (closed by default, not persisted, up to
-// COMPLETED_VISIBLE_LIMIT). `+` opens an input on top: Enter creates the task
-// at the top of the list, Esc or an empty title cancel. A list missing in
-// Google Tasks only shows a message.
+// COMPLETED_VISIBLE_LIMIT). `+` opens the create panel (TasksCard); the new
+// task waits for Google at the top of the list. A list missing in Google
+// Tasks only shows a message.
 //
 // Drag & drop (mouse, native HTML5): only pending top-level tasks are
 // draggable, and their subtasks travel with them. Drop indexes count pending
@@ -41,16 +42,14 @@ function TaskColumn({
   dropIndex,
   onToggleComplete,
   onOpenTask,
-  onCreateTask,
+  creatingTitle,
+  onAddTask,
   onDragStartTask,
   onDragEndTask,
   onDragOverIndex,
   onDropAtIndex,
 }: TaskColumnProps) {
   const [completedOpen, setCompletedOpen] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [creatingTitle, setCreatingTitle] = useState('');
   const { topLevel, rows, completed, progress } = useMemo(() => arrangeColumn(list.tasks), [list.tasks]);
   const topLevelIndex = useMemo(() => new Map(topLevel.map((task, index) => [task.id, index])), [topLevel]);
   const isBusy = busyTaskId !== null;
@@ -83,19 +82,6 @@ function TaskColumn({
   }
   const listId = list.id;
   const isCreating = busyTaskId === creatingTaskId(listId);
-
-  const cancelAdd = () => {
-    setIsAdding(false);
-    setNewTitle('');
-  };
-
-  const submitAdd = () => {
-    const title = newTitle.trim();
-    cancelAdd();
-    if (!title) return;
-    setCreatingTitle(title);
-    onCreateTask(listId, title);
-  };
 
   // Accepts the drag over this element and reports the insertion index
   const acceptDrag = (event: DragEvent<HTMLElement>, index: number) => {
@@ -165,7 +151,7 @@ function TaskColumn({
         <button
           type="button"
           className="cal-icon-btn task-column-add"
-          onClick={() => setIsAdding(true)}
+          onClick={() => onAddTask(listId)}
           disabled={isBusy}
           aria-label={`Add a task to ${list.name}`}
           title="Add task"
@@ -175,28 +161,6 @@ function TaskColumn({
       </div>
 
       <div className="task-column-body">
-        {isAdding && (
-          <input
-            className="task-add-input"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                submitAdd();
-              } else if (event.key === 'Escape') {
-                cancelAdd();
-              }
-            }}
-            onBlur={() => {
-              if (!newTitle.trim()) cancelAdd();
-            }}
-            placeholder="New task"
-            aria-label={`New task in ${list.name}`}
-            autoFocus
-          />
-        )}
-
         {/* The new task waits for Google in place, at the top */}
         {isCreating && (
           <div className="task-item is-pending" aria-busy="true">

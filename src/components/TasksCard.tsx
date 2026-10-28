@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowClockwise, CloudSlash, ListChecks, Lock, SignOut, WarningCircle } from '@phosphor-icons/react';
 import { useGoogleTasks, type GoogleTasksState } from '../hooks/useGoogleTasks';
 import { arrangeColumn, dropPreviousId, subtasksOf } from '../services/taskOrder';
-import type { Task } from '../types/tasks';
+import type { NewTask, Task } from '../types/tasks';
 import TaskColumn from './TaskColumn';
+import TaskCreatePanel from './TaskCreatePanel';
 import TaskEditPanel from './TaskEditPanel';
 
 const NOW_TICK_MS = 60_000; // due chips ("Today", overdue) follow the date
@@ -114,6 +115,12 @@ function TasksCard() {
   // Gone after a reload (deleted elsewhere, sign out...): close the panel
   if (editingTaskId && !editingTask && tasks.busyTaskId === null) setEditingTaskId(null);
 
+  // Create panel: the list whose `+` opened it (null = closed), and the title
+  // shown in that column while Google creates the task
+  const [creatingInListId, setCreatingInListId] = useState<string | null>(null);
+  const [creatingTitle, setCreatingTitle] = useState('');
+  const foundLists = tasks.lists.filter((list) => list.id !== null);
+
   // Drag & drop: the dragged task and where it would land (list + index among
   // that list's pending top-level tasks). The task stays in place until Google
   // answers the move.
@@ -143,8 +150,9 @@ function TasksCard() {
   const toggleComplete = (task: Task) => {
     void tasks.updateTask(task, { completed: !task.completed });
   };
-  const createTask = (listId: string, title: string) => {
-    void tasks.createTask(listId, title);
+  const createTask = (listId: string, task: NewTask) => {
+    setCreatingTitle(task.title);
+    void tasks.createTask(listId, task);
   };
 
   return (
@@ -183,7 +191,11 @@ function TasksCard() {
                 busyTaskId={tasks.busyTaskId}
                 onToggleComplete={toggleComplete}
                 onOpenTask={(task) => setEditingTaskId(task.id)}
-                onCreateTask={createTask}
+                creatingTitle={creatingTitle}
+                onAddTask={(listId) => {
+                  setEditingTaskId(null);
+                  setCreatingInListId(listId);
+                }}
                 draggingTaskId={draggingTask?.id ?? null}
                 dropIndex={dropTarget && dropTarget.listId === list.id ? dropTarget.index : null}
                 onDragStartTask={setDraggingTask}
@@ -208,8 +220,19 @@ function TasksCard() {
             onDelete={() => void tasks.deleteTask(editingTask)}
             onToggleSubtask={toggleComplete}
             onOpenSubtask={(subtask) => setEditingTaskId(subtask.id)}
-            onAddSubtask={(title) => void tasks.createTask(editingTask.listId, title, editingTask.id)}
+            onAddSubtask={(title) => void tasks.createTask(editingTask.listId, { title }, editingTask.id)}
             onClose={() => setEditingTaskId(null)}
+          />
+        )}
+
+        {isReady && creatingInListId && (
+          <TaskCreatePanel
+            lists={foundLists}
+            initialListId={creatingInListId}
+            now={now}
+            isBusy={tasks.busyTaskId !== null}
+            onCreate={createTask}
+            onClose={() => setCreatingInListId(null)}
           />
         )}
       </div>
