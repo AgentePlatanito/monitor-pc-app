@@ -2532,6 +2532,19 @@ body {
   border-color: rgba(255, 107, 107, 0.5);
 }
 
+.task-group-header {
+  padding: 10px 8px 4px;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.task-row:first-child > .task-group-header {
+  padding-top: 2px;
+}
+
 .task-completed-section {
   margin-top: 8px;
   padding-top: 6px;
@@ -3123,6 +3136,20 @@ body {
 
 .note-item.is-pending {
   opacity: 0.55;
+}
+
+/* Drag & drop: the dragged note fades, the one it would replace glows */
+.note-item[draggable='true']:not([aria-disabled='true']) {
+  cursor: grab;
+}
+
+.note-item.is-dragging {
+  opacity: 0.4;
+}
+
+.note-item.is-drop-target {
+  border-color: var(--gpu-color);
+  box-shadow: 0 0 0 1px var(--gpu-color), 0 0 12px rgba(0, 229, 255, 0.45);
 }
 
 /* Pin: top right, shown on hover / keyboard focus, always when pinned and on

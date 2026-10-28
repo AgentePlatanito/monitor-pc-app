@@ -1,4 +1,5 @@
 import type { Note } from '../types/notes';
+import { applyNotesOrder } from './notesOrder';
 
 // Order, search and mosaic helpers of the Notes card (spec 17).
 
@@ -32,10 +33,14 @@ export interface NoteSections {
 
 /**
  * Normal view: non-archived notes split by `pinned`. Archived view: only the
- * archived notes, in a single section. Each one sorted by last edit.
+ * archived notes, in a single section. Each one sorted by last edit, then by
+ * the tab's drag & drop order (`orderIds`, see notesOrder.ts).
  */
-export function splitSections(notes: Note[], showArchived: boolean): NoteSections {
-  const visible = sortByLastEdited(notes.filter((note) => note.archived === showArchived));
+export function splitSections(notes: Note[], showArchived: boolean, orderIds?: string[]): NoteSections {
+  const visible = applyNotesOrder(
+    sortByLastEdited(notes.filter((note) => note.archived === showArchived)),
+    orderIds,
+  );
   if (showArchived) return { pinned: [], others: visible };
   return {
     pinned: visible.filter((note) => note.pinned),

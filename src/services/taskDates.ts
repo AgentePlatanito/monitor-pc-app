@@ -50,3 +50,19 @@ export function dueState(due: string, now: Date): 'overdue' | 'today' | 'future'
   if (due < today) return 'overdue';
   return due === today ? 'today' : 'future';
 }
+
+export type DueGroup = 'today' | 'tomorrow' | 'later';
+
+export const DUE_GROUP_LABELS: Record<DueGroup, string> = {
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  later: 'Later',
+};
+
+/** Section of a pending task: overdue counts as Today, undated as Later. */
+export function dueGroup(due: string | null, now: Date): DueGroup {
+  if (due === null) return 'later';
+  const today = todayKey(now);
+  if (due <= today) return 'today';
+  return due === addDaysKey(today, 1) ? 'tomorrow' : 'later';
+}

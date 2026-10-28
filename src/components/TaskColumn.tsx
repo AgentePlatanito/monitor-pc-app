@@ -2,6 +2,7 @@ import { useMemo, useState, type DragEvent } from 'react';
 import { CaretDown, CaretRight, CircleNotch, Plus } from '@phosphor-icons/react';
 import { COMPLETED_VISIBLE_LIMIT } from '../constants/tasks';
 import { creatingTaskId } from '../hooks/useGoogleTasks';
+import { DUE_GROUP_LABELS, dueGroup, type DueGroup } from '../services/taskDates';
 import { arrangeColumn } from '../services/taskOrder';
 import type { Task, TaskList } from '../types/tasks';
 import TaskItem from './TaskItem';
@@ -23,8 +24,9 @@ interface TaskColumnProps {
 }
 
 // One Google Tasks list: header with the name, the pending count and `+`,
-// pending tasks in "My order" with subtasks indented, and a collapsible
-// "Completed (n)" section (closed by default, not persisted, up to
+// pending tasks by date (undated last, ties in "My order") with subtasks
+// indented, split into Today (overdue included) / Tomorrow / Later sections
+// by the top-level task's date, and a collapsible "Completed (n)" section (closed by default, not persisted, up to
 // COMPLETED_VISIBLE_LIMIT). `+` opens the create panel (TasksCard); the new
 // task waits for Google at the top of the list. A list missing in Google
 // Tasks only shows a message.
@@ -52,6 +54,16 @@ function TaskColumn({
   const [completedOpen, setCompletedOpen] = useState(false);
   const { topLevel, rows, completed, progress } = useMemo(() => arrangeColumn(list.tasks), [list.tasks]);
   const topLevelIndex = useMemo(() => new Map(topLevel.map((task, index) => [task.id, index])), [topLevel]);
+  // Top-level tasks are sorted by date, so each section starts at its first one
+  const groupStarts = useMemo(() => {
+    const starts = new Map<string, DueGroup>();
+    let current: DueGroup | null = null;
+    for (const task of topLevel) {
+      const group = dueGroup(task.due, now);
+      if (group !== current) starts.set(task.id, (current = group));
+    }
+    return starts;
+  }, [topLevel, now]);
   const isBusy = busyTaskId !== null;
   const isDragging = draggingTaskId !== null;
 
@@ -173,12 +185,16 @@ function TaskColumn({
           </div>
         )}
 
-        {rows.map(({ task, isSubtask }) => (
-          <div key={task.id} className="task-row">
-            {!isSubtask && dropIndex === topLevelIndex.get(task.id) && dropIndicator}
-            {renderItem(task, isSubtask)}
-          </div>
-        ))}
+        {rows.map(({ task, isSubtask }) => {
+          const header = groupStarts.get(task.id);
+          return (
+            <div key={task.id} className="task-row">
+              {header && <div className="task-group-header">{DUE_GROUP_LABELS[header]}</div>}
+              {!isSubtask && dropIndex === topLevelIndex.get(task.id) && dropIndicator}
+              {renderItem(task, isSubtask)}
+            </div>
+          );
+        })}
         {dropIndex === topLevel.length && dropIndicator}
 
         {completed.length > 0 && (

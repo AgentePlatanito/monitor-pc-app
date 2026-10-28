@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import { Archive, ArrowClockwise, CloudSlash, Lock, MagnifyingGlass, Note, Plus, WarningCircle, X } from '@phosphor-icons/react';
 import { NOTE_MIN_COLUMN_WIDTH } from '../constants/notes';
+import { useNotesOrder } from '../hooks/useNotesOrder';
 import { useNotionNotes, type NotionNotesState } from '../hooks/useNotionNotes';
-import { columnCount, distributeColumns, filterNotes, splitSections } from '../services/notesFilter';
+import { columnCount, distributeColumns, filterNotes, sortByLastEdited, splitSections } from '../services/notesFilter';
+import { applyNotesOrder, moveNoteId, notesTabKey } from '../services/notesOrder';
 import type { Note as NoteData, NoteLabel, NotionColor } from '../types/notes';
 import NoteEditPanel from './NoteEditPanel';
 import NoteItem from './NoteItem';
@@ -122,6 +124,14 @@ function NotesLabelFilter({
   );
 }
 
+// Notes are only dropped on notes of their own section
+type NoteSection = 'pinned' | 'others';
+
+interface NoteDrag {
+  id: string;
+  section: NoteSection;
+}
+
 // What every note of the mosaic shares
 interface NoteItemContext {
   labelColors: Map<string, NotionColor>;
@@ -129,9 +139,60 @@ interface NoteItemContext {
   busyNoteId: string | null;
   onTogglePin: (note: NoteData) => void;
   onOpen: (note: NoteData) => void;
+  dragging: NoteDrag | null;
+  dropTargetId: string | null;
+  onDragStart: (drag: NoteDrag) => void;
+  onDragEnd: () => void;
+  onDragOverNote: (id: string | null) => void; // null: not a valid target
+  onDropOnNote: (id: string) => void;
 }
 
-function NotesMosaic({ notes, columns, context }: { notes: NoteData[]; columns: number; context: NoteItemContext }) {
+// Drag & drop (mouse, native HTML5): the dragged note takes the slot of the
+// note it is dropped on, within the same section. Off while a mutation runs.
+function noteDragProps(note: NoteData, section: NoteSection, context: NoteItemContext) {
+  const { dragging } = context;
+  const isTarget = dragging !== null && dragging.section === section && dragging.id !== note.id;
+  return {
+    draggable: context.busyNoteId === null,
+    onDragStart: (event: DragEvent<HTMLElement>) => {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', note.id); // Firefox needs data to start a drag
+      context.onDragStart({ id: note.id, section });
+    },
+    onDragEnd: context.onDragEnd,
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (!dragging) return;
+      if (!isTarget) {
+        context.onDragOverNote(null);
+        return;
+      }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      context.onDragOverNote(note.id);
+    },
+    onDragLeave: (event: DragEvent<HTMLElement>) => {
+      // Ignore moves onto the note's own children
+      if (dragging && !event.currentTarget.contains(event.relatedTarget as Node | null)) context.onDragOverNote(null);
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      if (!isTarget) return;
+      event.preventDefault();
+      context.onDropOnNote(note.id);
+    },
+  };
+}
+
+function NotesMosaic({
+  notes,
+  section,
+  columns,
+  context,
+}: {
+  notes: NoteData[];
+  section: NoteSection;
+  columns: number;
+  context: NoteItemContext;
+}) {
   return (
     <div className="notes-mosaic">
       {distributeColumns(notes, columns).map((column, index) => (
@@ -146,6 +207,9 @@ function NotesMosaic({ notes, columns, context }: { notes: NoteData[]; columns: 
               disabled={context.busyNoteId !== null}
               onTogglePin={context.onTogglePin}
               onOpen={context.onOpen}
+              dragProps={noteDragProps(note, section, context)}
+              isDragging={context.dragging?.id === note.id}
+              isDropTarget={context.dropTargetId === note.id}
             />
           ))}
         </div>
@@ -163,6 +227,26 @@ function NotesCard() {
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
   const [activeLabel, setActiveLabel] = useState<string | null>(null); // null = All
+  // The active label was removed from the Notion schema: back to All
+  if (isReady && activeLabel !== null && !notes.labels.some((label) => label.name === activeLabel)) {
+    setActiveLabel(null);
+  }
+
+  // Drag & drop order, one per filter tab (All + each label), in localStorage
+  const { orders, setTabOrder, prune } = useNotesOrder();
+  const tabKey = notesTabKey(activeLabel);
+  const tabOrder = orders[tabKey];
+  const [dragging, setDragging] = useState<NoteDrag | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+
+  // Forget the order of removed labels and deleted notes once the board is loaded
+  useEffect(() => {
+    if (!isReady) return;
+    prune(
+      notes.labels.map((label) => label.name),
+      new Set(notes.notes.map((note) => note.id)),
+    );
+  }, [isReady, notes.labels, notes.notes, prune]);
 
   // Note panel: the open note's id, 'new' for `+`, null = closed
   const [editing, setEditing] = useState<string | null>(null);
@@ -180,10 +264,31 @@ function NotesCard() {
   );
   // Search and label filter apply to both views; the sections stay
   const filtered = useMemo(() => filterNotes(notes.notes, query, activeLabel), [notes.notes, query, activeLabel]);
-  const sections = useMemo(() => splitSections(filtered, showArchived), [filtered, showArchived]);
+  const sections = useMemo(
+    () => splitSections(filtered, showArchived, tabOrder),
+    [filtered, showArchived, tabOrder],
+  );
   const isEmpty = sections.pinned.length === 0 && sections.others.length === 0;
   const hasViewNotes = notes.notes.some((note) => note.archived === showArchived);
   const emptyMessage = hasViewNotes ? 'No notes match' : showArchived ? 'No archived notes' : 'No notes yet';
+  const endDrag = () => {
+    setDragging(null);
+    setDropTargetId(null);
+  };
+
+  // Moves the note in the whole tab (archived and searched-out notes
+  // included), so a search or the Archived view keeps the rest in place
+  const dropOnNote = (targetId: string) => {
+    if (dragging && notes.busyNoteId === null) {
+      const tabIds = applyNotesOrder(sortByLastEdited(filterNotes(notes.notes, '', activeLabel)), tabOrder).map(
+        (note) => note.id,
+      );
+      const moved = moveNoteId(tabIds, dragging.id, targetId);
+      if (moved !== tabIds) setTabOrder(tabKey, moved);
+    }
+    endDrag();
+  };
+
   // No pin in the Archived view
   const itemContext: NoteItemContext = {
     labelColors,
@@ -191,6 +296,12 @@ function NotesCard() {
     busyNoteId: notes.busyNoteId,
     onTogglePin: notes.togglePin,
     onOpen: (note) => setEditing(note.id),
+    dragging,
+    dropTargetId,
+    onDragStart: setDragging,
+    onDragEnd: endDrag,
+    onDragOverNote: setDropTargetId,
+    onDropOnNote: dropOnNote,
   };
 
   return (
@@ -271,16 +382,16 @@ function NotesCard() {
               ) : sections.pinned.length > 0 ? (
                 <>
                   <h4 className="notes-section-title">Pinned</h4>
-                  <NotesMosaic notes={sections.pinned} columns={columns} context={itemContext} />
+                  <NotesMosaic notes={sections.pinned} section="pinned" columns={columns} context={itemContext} />
                   {sections.others.length > 0 && (
                     <>
                       <h4 className="notes-section-title">Others</h4>
-                      <NotesMosaic notes={sections.others} columns={columns} context={itemContext} />
+                      <NotesMosaic notes={sections.others} section="others" columns={columns} context={itemContext} />
                     </>
                   )}
                 </>
               ) : (
-                <NotesMosaic notes={sections.others} columns={columns} context={itemContext} />
+                <NotesMosaic notes={sections.others} section="others" columns={columns} context={itemContext} />
               )}
             </div>
           </>
