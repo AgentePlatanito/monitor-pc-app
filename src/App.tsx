@@ -12,6 +12,7 @@ import PomodoroCard from './components/PomodoroCard';
 import CameraCard from './components/CameraCard';
 import CalendarCard from './components/CalendarCard';
 import TasksCard from './components/TasksCard';
+import NotesCard from './components/NotesCard';
 import SideDock from './components/SideDock';
 import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
@@ -31,7 +32,7 @@ const SKELETON_MODULES = [
   'module-network',
 ];
 
-export type AppView = 'home' | 'tasks' | 'system' | 'pomodoro' | 'camera';
+export type AppView = 'home' | 'tasks' | 'notes' | 'system' | 'pomodoro' | 'camera';
 
 const VIEW_PARAM = 'view';
 
@@ -119,6 +120,13 @@ function App() {
     modules = (
       <>
         <TasksCard />
+        {clockCard}
+      </>
+    );
+  } else if (view === 'notes') {
+    modules = (
+      <>
+        <NotesCard />
         {clockCard}
       </>
     );

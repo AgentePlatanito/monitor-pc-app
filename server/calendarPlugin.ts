@@ -34,6 +34,7 @@ import {
 } from './googleOAuth.ts';
 import { fetchVisibleEvents } from './googleCalendarApi.ts';
 import { handleTasksRequest, type TasksRouteContext } from './tasksRoutes.ts';
+import { isLocalRequest } from './localRequest.ts';
 
 const MIN_TOKEN_SECRET_LENGTH = 32;
 const AUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -104,26 +105,10 @@ function redirect(res: ServerResponse, location: string) {
   res.end();
 }
 
-function isLoopbackAddress(address: string | undefined): boolean {
-  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
-}
-
-function hostname(req: IncomingMessage): string {
-  const host = req.headers.host ?? '';
-  // "[::1]:5173" keeps its brackets; "localhost:5173" drops the port.
-  return host.startsWith('[') ? host.slice(0, host.indexOf(']') + 1) : host.split(':')[0];
-}
-
 // The redirect URI port follows the Host header (5173 dev, 4173 preview).
 function hostPort(req: IncomingMessage): string {
   const portMatch = /:(\d+)$/.exec(req.headers.host ?? '');
   return portMatch ? portMatch[1] : '80';
-}
-
-// Google only accepts the http redirect on localhost, and a spoofed Host from
-// the LAN is rejected by also requiring a loopback peer.
-function isLocalRequest(req: IncomingMessage): boolean {
-  return isLoopbackAddress(req.socket.remoteAddress) && hostname(req).toLowerCase() === 'localhost';
 }
 
 const ROUTES: Record<string, string> = {

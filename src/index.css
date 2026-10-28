@@ -99,6 +99,19 @@
   --cal-orchid-border: #cd74e6;
   --cal-amethyst: rgba(164, 122, 226, 0.2);
   --cal-amethyst-border: #a47ae2;
+
+  /* Notion's 10 label colors (spec 17) in the dashboard's neon tones; the
+     .note-label-<color> classes live in App.css */
+  --note-default: #c8c8d0;
+  --note-gray: #9b9ba8;
+  --note-brown: #d0a07c;
+  --note-orange: #ff9f43;
+  --note-yellow: #ffd93d;
+  --note-green: #34e682;
+  --note-blue: #4dabff;
+  --note-purple: #b98cff;
+  --note-pink: #ff7eb6;
+  --note-red: #ff5c6c;
 }
 
 * {
