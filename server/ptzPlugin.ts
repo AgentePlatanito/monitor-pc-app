@@ -6,11 +6,14 @@
 //   POST /api/ptz/stop
 //   POST /api/ptz/home  go to the "default" preset set in the EZVIZ app (token 1)
 //
+// Answers the LAN, but only same-origin POSTs (isSameOriginPost: another site
+// open in a browser can't move the camera); 403 otherwise.
 // 204 on success, 400 bad direction, 502 { error } camera failure,
 // 503 { error: "PTZ not configured" } when CAMERA_IP / code are missing.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
+import { isSameOriginPost } from './localRequest.ts';
 import { createOnvifClient, OnvifError, type OnvifClient } from './onvifClient.ts';
 
 export const PTZ_SPEED = 0.5; // fixed ONVIF velocity (0..1)
@@ -161,6 +164,10 @@ export function ptzPlugin(env: Record<string, string>): Plugin {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    if (!isSameOriginPost(req)) {
+      sendJson(res, 403, { error: 'Only the dashboard can move the camera' });
       return;
     }
     void handle(match[1], req, res);

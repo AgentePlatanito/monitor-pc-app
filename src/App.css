@@ -2572,9 +2572,11 @@ body {
 }
 
 /* Failed mutation notice, on top of the card for TASKS_ERROR_TOAST_MS
-   (NOTES_ERROR_TOAST_MS for a failed note pin) */
+   (NOTES_ERROR_TOAST_MS for a failed note pin, LAUNCHER_ERROR_TOAST_MS for a
+   failed launch, placed above the app dock) */
 .tasks-toast,
-.notes-toast {
+.notes-toast,
+.launcher-toast {
   position: absolute;
   z-index: 40;
   top: 0;
@@ -2596,7 +2598,8 @@ body {
 }
 
 .tasks-toast svg,
-.notes-toast svg {
+.notes-toast svg,
+.launcher-toast svg {
   flex-shrink: 0;
   width: 1.1rem;
   height: 1.1rem;
@@ -3528,4 +3531,224 @@ body {
   .gauge-stats {
     padding-block: 12px;
   }
+}
+
+/* App dock (spec 18, mockup resources/liquid_glass_dock.html): programs from
+   launcher.config.json. Only from 1400px up: row 3 of the grid in Home,
+   floating and auto-hidden in the other modes. */
+.app-dock,
+.app-dock-trigger {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .app-dock {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 28px;
+    border-radius: 32px;
+    background: rgba(20, 20, 25, 0.6);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      0 10px 40px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* The auto row takes the dock's exact height, so it never overlaps the
+     cards. Without a dock Home keeps its 2 rows. */
+  .dashboard[data-mode='home']:has(.app-dock) {
+    grid-template-rows: 1fr 1fr auto;
+  }
+
+  /* Home: the full width of the grid, icons centered */
+  .dashboard[data-mode='home'] .app-dock {
+    grid-column: 1 / span 20;
+    grid-row: 3;
+    justify-content: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  /* Other modes: fixed at the bottom center, hidden below the screen. An
+     invisible 40px strip along the bottom edge brings it up after 0.3 s of
+     hover; leaving lowers it right away. Only as wide as its buttons. */
+  .dashboard:not([data-mode='home']) .app-dock-trigger {
+    display: block;
+    position: fixed;
+    z-index: 1001;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 40px;
+  }
+
+  .dashboard:not([data-mode='home']) .app-dock {
+    position: fixed;
+    z-index: 1000;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(150px);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0s;
+  }
+
+  .dashboard:not([data-mode='home']) .app-dock-trigger:hover + .app-dock,
+  .dashboard:not([data-mode='home']) .app-dock:hover {
+    transform: translateX(-50%) translateY(0);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
+  }
+
+  /* Keyboard: Tab into the dock shows it at once */
+  .dashboard:not([data-mode='home']) .app-dock:focus-within {
+    transform: translateX(-50%) translateY(0);
+    transition-delay: 0s;
+  }
+}
+
+.app-btn {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-btn svg,
+.app-btn img {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
+  transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.3s;
+}
+
+.app-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-btn:hover:not(:disabled) svg,
+.app-btn:hover:not(:disabled) img {
+  transform: scale(1.15) translateY(-4px);
+  filter: drop-shadow(0 4px 10px currentColor);
+}
+
+/* An image has no color of its own to glow with */
+.app-btn:hover:not(:disabled) img {
+  filter: drop-shadow(0 4px 10px rgba(255, 255, 255, 0.3));
+}
+
+/* Press feedback (LAUNCHER_BOUNCE_MS) */
+.app-btn.is-bouncing {
+  transform: scale(0.9);
+}
+
+/* Waiting for /api/apps/launch: only this button is blocked. The icon is
+   dimmed, not the button, so the tooltip stays readable. */
+.app-btn.is-pending {
+  cursor: progress;
+}
+
+.app-btn.is-pending svg,
+.app-btn.is-pending img {
+  opacity: 0.55;
+}
+
+/* canLaunch: false (opened from the LAN) */
+.app-btn:disabled:not(.is-pending) {
+  cursor: not-allowed;
+}
+
+.app-btn:disabled:not(.is-pending) svg,
+.app-btn:disabled:not(.is-pending) img {
+  opacity: 0.4;
+}
+
+/* Tooltip with the app's name (or why it is disabled / the config error) */
+.app-btn::after,
+.app-dock-invalid::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 2000;
+  top: -30px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 25, 0.9);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    top 0.2s;
+}
+
+.app-btn:hover::after,
+.app-btn:focus-visible::after,
+.app-dock-invalid:hover::after,
+.app-dock-invalid:focus-visible::after {
+  opacity: 1;
+  top: -45px;
+}
+
+.app-dock-divider {
+  width: 1px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* launcher.config.json failed validation: one notice instead of the buttons,
+   with the reason as its tooltip */
+.app-dock-invalid {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  color: #ff6b6b;
+  font-size: 1.02rem;
+  font-weight: 600;
+  cursor: help;
+}
+
+.app-dock-invalid svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* The reason can be long: wrap it instead of one endless line */
+.app-dock-invalid::after {
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 480px;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.app-dock-invalid:hover::after,
+.app-dock-invalid:focus-visible::after {
+  top: auto;
+  bottom: calc(100% + 18px);
+}
+
+/* Above the dock, clear of the tooltips */
+.launcher-toast {
+  top: auto;
+  bottom: calc(100% + 40px);
+  width: max-content;
+  max-width: 480px;
 }

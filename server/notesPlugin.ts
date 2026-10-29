@@ -8,14 +8,14 @@
 //   POST /api/notes/update  { id, title?, content?, labels?, pinned?, archived? } → 200 NoteDto
 //   POST /api/notes/delete  { id } → 204 (the page goes to Notion's trash)
 //
-// Errors: 403 non-local request, 503 not configured,
+// Errors: 403 non-local request or a POST from another site, 503 not configured,
 // 409 { reason: 'schema', missing } when a required property is missing,
 // 400 invalid body (JSON, ≤ 256 KB, text over 200 000 characters, unknown
 // label), 502 { error } Notion / network failure.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
-import { isLocalRequest } from './localRequest.ts';
+import { isLocalRequest, isSameOriginPost } from './localRequest.ts';
 import {
   createNotionNotesClient,
   exceedsTextLimit,
@@ -234,6 +234,10 @@ export function notesPlugin(env: Record<string, string>): Plugin {
     }
     if (!isLocalRequest(req)) {
       sendJson(res, 403, { error: 'Notes are only available on localhost' });
+      return;
+    }
+    if (method === 'POST' && !isSameOriginPost(req)) {
+      sendJson(res, 403, { error: 'Only the dashboard can change notes' });
       return;
     }
     if (!client) {

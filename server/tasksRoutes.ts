@@ -7,7 +7,7 @@
 //   POST /api/tasks/delete  { listId, taskId } → 204 (subtasks first)
 //   POST /api/tasks/move    { listId, taskId, destinationListId, previousId } → 200 TaskDto
 //
-// Errors: 403 non-local request, 503 not configured,
+// Errors: 403 non-local request or a POST from another site, 503 not configured,
 // 401 { reason: 'signed-out' } without a token, 401 { reason: 'scope' } when
 // the Tasks scope was not granted, 400 invalid body (JSON, ≤ 64 KB),
 // 502 { error } Google / network failure.
@@ -23,6 +23,7 @@ import {
   type CreateTaskInput,
   type UpdateTaskChanges,
 } from './googleTasksApi.ts';
+import { isSameOriginPost } from './localRequest.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const DUE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -187,6 +188,10 @@ export function handleTasksRequest(route: string, req: IncomingMessage, res: Ser
   }
   if (!ctx.isLocalRequest(req)) {
     sendJson(res, 403, { error: 'Tasks are only available on localhost' });
+    return;
+  }
+  if (method === 'POST' && !isSameOriginPost(req)) {
+    sendJson(res, 403, { error: 'Only the dashboard can change tasks' });
     return;
   }
   if (!ctx.isConfigured) {

@@ -13,6 +13,7 @@ import CameraCard from './components/CameraCard';
 import CalendarCard from './components/CalendarCard';
 import TasksCard from './components/TasksCard';
 import NotesCard from './components/NotesCard';
+import AppDock from './components/AppDock';
 import SideDock from './components/SideDock';
 import GaugeDefs from './components/GaugeDefs';
 import RefreshRateControl from './components/RefreshRateControl';
@@ -180,6 +181,7 @@ function App() {
       <SideDock view={view} onSelect={setView} pomodoro={pomodoro.state} />
       <div className="dashboard" data-mode={view}>
         {modules}
+        <AppDock />
       </div>
     </>
   );

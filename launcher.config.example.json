@@ -1,0 +1,21 @@
+{
+  "_comment": "Copy to launcher.config.json (git-ignored). target: .exe / .lnk / folder, a PATH command (wt, code) or a URL (https://, spotify:, ms-settings:). Prefer absolute paths or .lnk: a PATH command that does not exist opens a Windows error dialog. With an absolute target and no icon / image, the dock shows the program's own Windows icon. Otherwise one of icon (Phosphor name, see src/constants/appIcons.ts) or image (file in public/app-icons/), never both.",
+  "version": 1,
+  "groups": [
+    [
+      { "id": "terminal", "name": "Terminal", "target": "wt", "icon": "terminal-window", "color": "#00ff87" },
+      { "id": "vscode", "name": "VS Code", "target": "C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe" },
+      { "id": "browser", "name": "Browser", "target": "https://www.google.com", "icon": "browser", "color": "#ff3366" }
+    ],
+    [
+      { "id": "spotify", "name": "Spotify", "target": "spotify:", "icon": "spotify-logo", "color": "#1ed760" },
+      {
+        "id": "discord",
+        "name": "Discord",
+        "target": "C:\\Users\\me\\AppData\\Local\\Discord\\Update.exe",
+        "args": ["--processStart", "Discord.exe"]
+      },
+      { "id": "notion", "name": "Notion", "target": "notion:", "icon": "notepad", "color": "#f5f5f5" }
+    ]
+  ]
+}

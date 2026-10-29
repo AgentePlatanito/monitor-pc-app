@@ -17,6 +17,11 @@ dist-ssr
 .calendar-token
 .calendar-token.tmp
 
+# App launcher config, personal paths of the PC (spec 18)
+launcher.config.json
+# Icons read from the programs themselves (spec 18)
+.app-icon-cache/
+
 # External binaries (go2rtc, ffmpeg), downloaded manually
 bin/
 
