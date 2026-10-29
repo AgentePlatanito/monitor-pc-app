@@ -34,7 +34,7 @@ import {
 } from './googleOAuth.ts';
 import { fetchVisibleEvents } from './googleCalendarApi.ts';
 import { handleTasksRequest, type TasksRouteContext } from './tasksRoutes.ts';
-import { isLocalRequest } from './localRequest.ts';
+import { isLocalRequest, isSameOriginPost } from './localRequest.ts';
 
 const MIN_TOKEN_SECRET_LENGTH = 32;
 const AUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -331,6 +331,10 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
     }
     if (!isLocal) {
       sendJson(res, 403, { error: 'Calendar is only available on localhost' });
+      return;
+    }
+    if (req.method === 'POST' && !isSameOriginPost(req)) {
+      sendJson(res, 403, { error: 'Only the dashboard can do this' });
       return;
     }
     if (!config) {
