@@ -22,6 +22,9 @@ launcher.config.json
 # Icons read from the programs themselves (spec 18)
 .app-icon-cache/
 
+# Chrome profile of the dashboard window opened by monitor.bat
+.browser-profile/
+
 # External binaries (go2rtc, ffmpeg), downloaded manually
 bin/
 

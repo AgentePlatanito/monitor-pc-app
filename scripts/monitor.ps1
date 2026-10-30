@@ -1,5 +1,6 @@
 # Inicia / detiene todo el Monitor PC: LibreHardwareMonitor (como admin),
-# el dashboard (vite preview, puerto 4173) y go2rtc (camara, puerto 1984).
+# el dashboard (vite preview, puerto 4173), go2rtc (camara, puerto 1984) y
+# Chrome con el dashboard a pantalla completa en la pantalla 3.
 # Uso: monitor.bat [start|stop|restart|status|build]   (sin argumento: menu)
 # Solo compila cuando cambio algo del frontend desde el ultimo build.
 
@@ -19,6 +20,16 @@ $LhmTask = 'MonitorPC-LibreHardwareMonitor'
 $PreviewPort = 4173
 $CameraPort = 1984
 $LhmPort = 8085
+# Chrome (o Edge si no esta) con un perfil propio: con el perfil normal, si
+# Chrome ya esta abierto ignora la posicion y abre una pestana mas.
+$BrowserExe = @(
+    'C:\Program Files\Google\Chrome\Application\chrome.exe',
+    'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+$BrowserProfile = Join-Path $Root '.browser-profile'
+$BrowserScreen = 3
+# localhost (no la IP): Calendar, Tasks, Notes y el launcher solo responden ahi.
+$DashboardUrl = "http://localhost:$PreviewPort"
 
 # Archivos que entran en el bundle de dist/.
 $BuildInputs = @('src', 'public', 'index.html', 'vite.config.ts', 'package.json', 'package-lock.json', '.env') +
@@ -182,6 +193,57 @@ function Start-Preview([bool]$Rebuilt) {
     else { Write-Warn 'El servidor no respondio a tiempo; revisa con: npm run serve' }
 }
 
+# ---------- Navegador ----------
+
+function Get-BrowserProcesses {
+    @(Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe' OR Name = 'msedge.exe'" |
+        Where-Object { $_.CommandLine -and $_.CommandLine.Contains($BrowserProfile) })
+}
+
+function Get-TargetScreen {
+    Add-Type -AssemblyName System.Windows.Forms
+    $screens = [System.Windows.Forms.Screen]::AllScreens
+    $target = $screens | Where-Object { $_.DeviceName -eq "\\.\DISPLAY$BrowserScreen" } | Select-Object -First 1
+    if ($target) { return $target }
+    Write-Warn "No se encontro la pantalla $BrowserScreen; se usa la principal."
+    [System.Windows.Forms.Screen]::PrimaryScreen
+}
+
+function Start-Browser {
+    Write-Step "Navegador (pantalla $BrowserScreen)"
+    if (-not $BrowserExe) { Write-Warn 'No se encontro Chrome ni Edge.'; return }
+    if (-not (Test-Port $PreviewPort)) { Write-Warn 'El dashboard no esta corriendo; no se abre.'; return }
+    if ((Get-BrowserProcesses).Count -gt 0) { Write-Ok 'Ya estaba abierto.'; return }
+    # La ventana nace dentro de la pantalla destino y --start-fullscreen la
+    # expande a esa pantalla. --app: sin pestanas ni barra; F11 sale.
+    $bounds = (Get-TargetScreen).Bounds
+    Start-Process $BrowserExe -ArgumentList @(
+        "--user-data-dir=`"$BrowserProfile`"",
+        "--app=$DashboardUrl",
+        "--window-position=$($bounds.X + 50),$($bounds.Y + 50)",
+        '--window-size=800,500',
+        '--start-fullscreen',
+        '--no-first-run',
+        '--no-default-browser-check'
+    )
+    Write-Ok "Abierto: $DashboardUrl"
+}
+
+function Stop-Browser {
+    Write-Step 'Navegador'
+    $procIds = @(Get-BrowserProcesses | ForEach-Object ProcessId)
+    if ($procIds.Count -eq 0) { Write-Ok 'No estaba abierto.'; return }
+    # Cierre limpio primero: matarlo deja el aviso de "restaurar paginas".
+    foreach ($procId in $procIds) {
+        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+        if ($proc -and $proc.MainWindowHandle -ne 0) { $null = $proc.CloseMainWindow() }
+    }
+    $deadline = (Get-Date).AddSeconds(3)
+    while ((Get-Date) -lt $deadline -and (Get-BrowserProcesses).Count -gt 0) { Start-Sleep -Milliseconds 250 }
+    foreach ($p in Get-BrowserProcesses) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+    Write-Ok 'Cerrado.'
+}
+
 function Start-Camera {
     Write-Step "go2rtc / camara (puerto $CameraPort)"
     if (Test-Port $CameraPort) { Write-Ok 'Ya estaba corriendo.'; return }
@@ -206,9 +268,12 @@ function Invoke-Start([switch]$ForceBuild) {
     $rebuilt = Invoke-Build -Force:$ForceBuild
     Start-Camera
     Start-Preview $rebuilt
+    Start-Browser
 }
 
 function Invoke-Stop([switch]$KeepLhm) {
+    # Tambien en restart/build: al reabrirse carga el bundle nuevo.
+    Stop-Browser
     Write-Step 'Dashboard'
     Stop-Port $PreviewPort 'Dashboard'
     Stop-Camera
@@ -222,6 +287,7 @@ function Show-Status {
     & $row 'LibreHardwareMonitor' ($null -ne (Get-LhmProcess)) $(if (Test-Port $LhmPort) { "web :$LhmPort" } else { 'web apagada' })
     & $row 'Dashboard' (Test-Port $PreviewPort) "http://localhost:$PreviewPort"
     & $row 'go2rtc (camara)' (Test-Port $CameraPort) ":$CameraPort"
+    & $row 'Navegador' ((Get-BrowserProcesses).Count -gt 0) "pantalla $BrowserScreen"
     Write-Host ('  {0,-22} {1}' -f 'Build', $(if (Test-BuildNeeded) { 'desactualizado' } else { 'al dia' }))
 }
 
