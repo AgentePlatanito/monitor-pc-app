@@ -15,6 +15,7 @@ import {
   Users,
   WhatsappLogo,
   SquaresFourIcon,
+  FolderIcon,
   type Icon,
 } from '@phosphor-icons/react';
 
@@ -37,7 +38,8 @@ export const APP_ICONS: Record<string, Icon> = {
   trash: Trash,
   users: Users,
   'whatsapp-logo': WhatsappLogo,
-  'squares-four': SquaresFourIcon
+  'squares-four': SquaresFourIcon,
+  'folder': FolderIcon
 };
 
 const warnedNames = new Set<string>();

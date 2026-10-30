@@ -1,21 +1,74 @@
 {
-  "_comment": "Copy to launcher.config.json (git-ignored). target: .exe / .lnk / folder, a PATH command (wt, code) or a URL (https://, spotify:, ms-settings:). Prefer absolute paths or .lnk: a PATH command that does not exist opens a Windows error dialog. With an absolute target and no icon / image, the dock shows the program's own Windows icon. Otherwise one of icon (Phosphor name, see src/constants/appIcons.ts) or image (file in public/app-icons/), never both.",
+  "_comment": "Copy to launcher.config.json (git-ignored). target: .exe / .lnk / folder, a PATH command (wt, code) or a URL (https://, spotify:, ms-settings:). Prefer absolute paths or .lnk: a PATH command that does not exist opens a Windows error dialog. With an absolute target and no icon / image, the dock shows the program's own Windows icon. Otherwise one of icon (Phosphor name, see src/constants/appIcons.ts) or image (file in public/app-icons/), never both. A folder is an entry with apps (one level, no target / args / process, icon or image required) that opens as a panel. The dot under an open program comes from its process name: process if set (an .exe file name), else an absolute .exe target, else the .exe an absolute .lnk points to. URLs, protocols, PATH commands, launchers like Discord's Update.exe and Office's .lnk (no TargetPath) need process.",
   "version": 1,
   "groups": [
     [
-      { "id": "terminal", "name": "Terminal", "target": "wt", "icon": "terminal-window", "color": "#00ff87" },
-      { "id": "vscode", "name": "VS Code", "target": "C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe" },
-      { "id": "browser", "name": "Browser", "target": "https://www.google.com", "icon": "browser", "color": "#ff3366" }
+      {
+        "id": "development",
+        "name": "Development",
+        "icon": "folder",
+        "color": "#00e5ff",
+        "apps": [
+          {
+            "id": "terminal",
+            "name": "Terminal",
+            "target": "wt",
+            "icon": "terminal-window",
+            "color": "#00ff87",
+            "process": "WindowsTerminal.exe"
+          },
+          {
+            "id": "vscode",
+            "name": "VS Code",
+            "target": "C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe"
+          },
+          {
+            "id": "excel",
+            "name": "Excel",
+            "target": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Excel.lnk",
+            "process": "EXCEL.EXE"
+          }
+        ]
+      },
+      {
+        "id": "browser",
+        "name": "Browser",
+        "target": "https://www.google.com",
+        "icon": "browser",
+        "color": "#ff3366"
+      }
     ],
     [
-      { "id": "spotify", "name": "Spotify", "target": "spotify:", "icon": "spotify-logo", "color": "#1ed760" },
+      {
+        "id": "spotify",
+        "name": "Spotify",
+        "target": "spotify:",
+        "icon": "spotify-logo",
+        "color": "#1ed760",
+        "process": "Spotify.exe"
+      },
       {
         "id": "discord",
         "name": "Discord",
         "target": "C:\\Users\\me\\AppData\\Local\\Discord\\Update.exe",
-        "args": ["--processStart", "Discord.exe"]
+        "args": ["--processStart", "Discord.exe"],
+        "process": "Discord.exe"
       },
-      { "id": "notion", "name": "Notion", "target": "notion:", "icon": "notepad", "color": "#f5f5f5" }
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp",
+        "target": "whatsapp:",
+        "icon": "whatsapp-logo",
+        "color": "#25d366",
+        "process": "WhatsApp.exe"
+      },
+      {
+        "id": "notion",
+        "name": "Notion",
+        "target": "notion:",
+        "icon": "notepad",
+        "color": "#f5f5f5"
+      }
     ]
   ]
 }

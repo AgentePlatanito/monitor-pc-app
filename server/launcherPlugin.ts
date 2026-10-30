@@ -1,14 +1,19 @@
-// Vite plugin behind the app dock (spec 18). Registered for both `vite` (dev)
+// Vite plugin behind the app dock (specs 18 and 19). Registered for both `vite` (dev)
 // and `vite preview`. The program list lives in launcher.config.json, read
 // again on every request (server/launcherConfig.ts):
 //
 //   GET  /api/apps/list    LauncherListDto, answers anyone; never includes
-//                          target or args. canLaunch = the request is local.
+//                          target, args or process. canLaunch = the request
+//                          is local. Folders travel with their apps.
 //   POST /api/apps/launch  { id } (JSON, ≤ 4 KB) → 204 once `start` returns.
 //   GET  /api/apps/icon/<id>  PNG of the target's own Windows icon for entries
 //                          without icon/image (autoIcon), answers anyone.
 //                          404 unknown id / no auto icon / missing file,
 //                          502 extraction failed. ETag + no-cache.
+//   GET  /api/apps/running RunningAppsDto { running: ids } of the programs open
+//                          on the PC (never folders; server/runningApps.ts).
+//                          Localhost only (403). Config missing or invalid →
+//                          { running: [] }, tasklist failed → 502 { error }.
 //
 // /launch errors: 403 non-local request or not a same-origin JSON POST
 // (another site open in the PC's browser), 400 invalid body,
@@ -21,11 +26,20 @@ import { existsSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
 import { getAppIcon, type AppIcon } from './appIconExtractor.ts';
-import { ABSOLUTE_PATH_PATTERN, readLauncherConfig, type LauncherApp } from './launcherConfig.ts';
+import {
+  ABSOLUTE_PATH_PATTERN,
+  allApps,
+  isLauncherFolder,
+  readLauncherConfig,
+  type LauncherApp,
+  type LauncherItem,
+} from './launcherConfig.ts';
 import { isLocalRequest, isSameOriginPost } from './localRequest.ts';
+import { getRunningAppIds } from './runningApps.ts';
 
 // Mirrors src/types/launcher.ts.
 interface LauncherAppDto {
+  kind: 'app';
   id: string;
   name: string;
   icon?: string;
@@ -34,8 +48,24 @@ interface LauncherAppDto {
   color?: string;
 }
 
+interface LauncherFolderDto {
+  kind: 'folder';
+  id: string;
+  name: string;
+  icon?: string;
+  image?: string;
+  color?: string;
+  apps: LauncherAppDto[];
+}
+
+type LauncherItemDto = LauncherAppDto | LauncherFolderDto;
+
+interface RunningAppsDto {
+  running: string[];
+}
+
 type LauncherListDto =
-  | { status: 'ok'; canLaunch: boolean; groups: LauncherAppDto[][] }
+  | { status: 'ok'; canLaunch: boolean; groups: LauncherItemDto[][] }
   | { status: 'missing' }
   | { status: 'invalid'; error: string };
 
@@ -44,6 +74,7 @@ const MAX_BODY_BYTES = 4 * 1024;
 const ROUTES: Record<string, string> = {
   list: 'GET',
   launch: 'POST',
+  running: 'GET',
 };
 
 // Same helper as calendarPlugin.ts.
@@ -84,14 +115,20 @@ function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
-function toDto({ id, name, icon, image, color }: LauncherApp): LauncherAppDto {
-  return { id, name, icon, image, autoIcon: icon || image ? undefined : true, color };
+function appDto({ id, name, icon, image, color }: LauncherApp): LauncherAppDto {
+  return { kind: 'app', id, name, icon, image, autoIcon: icon || image ? undefined : true, color };
+}
+
+function itemDto(item: LauncherItem): LauncherItemDto {
+  if (!isLauncherFolder(item)) return appDto(item);
+  const { id, name, icon, image, color, apps } = item;
+  return { kind: 'folder', id, name, icon, image, color, apps: apps.map(appDto) };
 }
 
 function listDto(canLaunch: boolean): LauncherListDto {
   const config = readLauncherConfig();
   if (config.status !== 'ok') return config;
-  return { status: 'ok', canLaunch, groups: config.groups.map((group) => group.map(toDto)) };
+  return { status: 'ok', canLaunch, groups: config.groups.map((group) => group.map(itemDto)) };
 }
 
 // cmd.exe does not understand the backslash escapes Node adds to quoted
@@ -136,7 +173,7 @@ async function handleLaunch(req: IncomingMessage, res: ServerResponse) {
     sendJson(res, 409, { error: `launcher.config.json is ${config.status}`, reason: config.status });
     return;
   }
-  const app = config.groups.flat().find((entry) => entry.id === id);
+  const app = allApps(config.groups).find((entry) => entry.id === id);
   if (!app) {
     sendJson(res, 404, { error: 'Unknown app', reason: 'unknown-id' });
     return;
@@ -166,7 +203,7 @@ async function handleLaunch(req: IncomingMessage, res: ServerResponse) {
 
 async function handleIcon(req: IncomingMessage, res: ServerResponse, id: string) {
   const config = readLauncherConfig();
-  const app = config.status === 'ok' ? config.groups.flat().find((entry) => entry.id === id) : undefined;
+  const app = config.status === 'ok' ? allApps(config.groups).find((entry) => entry.id === id) : undefined;
   if (!app || app.icon || app.image) {
     sendJson(res, 404, { error: 'No icon for this app' });
     return;
@@ -197,6 +234,21 @@ async function handleIcon(req: IncomingMessage, res: ServerResponse, id: string)
   res.statusCode = 200;
   res.setHeader('Content-Type', 'image/png');
   res.end(icon.png);
+}
+
+async function handleRunning(res: ServerResponse) {
+  const config = readLauncherConfig();
+  if (config.status !== 'ok') {
+    sendJson(res, 200, { running: [] } satisfies RunningAppsDto);
+    return;
+  }
+  try {
+    sendJson(res, 200, { running: await getRunningAppIds(allApps(config.groups)) } satisfies RunningAppsDto);
+  } catch (error) {
+    const message = (error as Error).message;
+    console.error(`[launcher] could not list the running programs: ${message}`);
+    sendJson(res, 502, { error: message });
+  }
 }
 
 export function launcherPlugin(): Plugin {
@@ -230,6 +282,12 @@ export function launcherPlugin(): Plugin {
     }
     if (route === 'list') {
       sendJson(res, 200, listDto(isLocalRequest(req)));
+      return;
+    }
+    if (route === 'running') {
+      // Which programs the PC is using is not shown on the LAN
+      if (!isLocalRequest(req)) sendJson(res, 403, { error: 'Only available on the PC' });
+      else void handleRunning(res);
       return;
     }
     if (!isLocalRequest(req)) {

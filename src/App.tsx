@@ -181,7 +181,7 @@ function App() {
       <SideDock view={view} onSelect={setView} pomodoro={pomodoro.state} />
       <div className="dashboard" data-mode={view}>
         {modules}
-        <AppDock />
+        <AppDock view={view} />
       </div>
     </>
   );
