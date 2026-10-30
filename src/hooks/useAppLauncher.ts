@@ -12,12 +12,14 @@ interface LaunchError {
  * Program list for the app dock (spec 18). Loaded on mount and again whenever
  * the window gets focus back, so edits to launcher.config.json show up without
  * reloading. A failed reload keeps the last list; null until the first load.
- * Launches run in parallel: only the clicked app is pending.
+ * Launches run in parallel: only the clicked app is pending. `launchCount`
+ * grows with every successful launch (useRunningApps checks again after it).
  */
 export function useAppLauncher() {
   const [list, setList] = useState<LauncherListDto | null>(null);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [error, setError] = useState<LaunchError | null>(null);
+  const [launchCount, setLaunchCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,6 +61,7 @@ export function useAppLauncher() {
     setPendingIds((ids) => new Set(ids).add(app.id));
     try {
       await launchAppRequest(app.id);
+      setLaunchCount((count) => count + 1);
     } catch (launchFailure) {
       console.error(`Couldn't open ${app.name}:`, launchFailure);
       const notFound = launchFailure instanceof LauncherHttpError && launchFailure.reason === 'target-missing';
@@ -71,5 +74,5 @@ export function useAppLauncher() {
     });
   }, []);
 
-  return { list, pendingIds, error: error?.message ?? null, launch };
+  return { list, pendingIds, error: error?.message ?? null, launchCount, launch };
 }

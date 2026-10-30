@@ -3600,8 +3600,10 @@ body {
     transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
   }
 
-  /* Keyboard: Tab into the dock shows it at once */
-  .dashboard:not([data-mode='home']) .app-dock:focus-within {
+  /* Keyboard: Tab into the dock shows it at once. An open folder (spec 19)
+     keeps it up even when the cursor leaves. */
+  .dashboard:not([data-mode='home']) .app-dock:focus-within,
+  .dashboard:not([data-mode='home']) .app-dock:has(.app-folder.is-open) {
     transform: translateX(-50%) translateY(0);
     transition-delay: 0s;
   }
@@ -3671,6 +3673,22 @@ body {
   opacity: 0.4;
 }
 
+/* Program open on the PC (spec 19): a dot under the icon in the entry's color
+   (::after is the tooltip). A folder shows it when one of its programs is open. */
+.app-btn.is-running::before {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--app-color, var(--text-main));
+  box-shadow: 0 0 6px var(--app-color, var(--text-main));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* Tooltip with the app's name (or why it is disabled / the config error) */
 .app-btn::after,
 .app-dock-invalid::after {
@@ -3700,6 +3718,69 @@ body {
 .app-dock-invalid:focus-visible::after {
   opacity: 1;
   top: -45px;
+}
+
+/* Folder (spec 19): the button and, while open, its panel centered above it */
+.app-folder-wrap {
+  position: relative;
+  display: flex;
+}
+
+/* Open: soft glass background and a halo in the folder's color */
+.app-btn.app-folder.is-open {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--folder-color) 45%, transparent),
+    0 0 18px color-mix(in srgb, var(--folder-color) 35%, transparent);
+}
+
+/* The panel covers the place of the folder's tooltip */
+.app-btn.app-folder.is-open::after {
+  opacity: 0;
+}
+
+/* .app-dock is a backdrop root (its own backdrop-filter), so the panel's blur
+   cannot see the page: a more opaque background instead. */
+.app-folder-panel {
+  position: absolute;
+  z-index: 1500;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(var(--folder-columns), auto);
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 28px;
+  background: rgba(20, 20, 25, 0.85);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: app-folder-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Arrow in the 16px gap, pointing at the folder */
+.app-folder-panel::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: rgba(20, 20, 25, 0.85);
+  border-right: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+  /* Only the half outside the panel, so the backgrounds don't stack */
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+@keyframes app-folder-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
 }
 
 .app-dock-divider {

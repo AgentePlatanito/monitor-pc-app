@@ -1,8 +1,8 @@
-import type { LauncherListDto } from '../types/launcher';
+import type { LauncherListDto, RunningAppsDto } from '../types/launcher';
 
 // Same-origin routes served by server/launcherPlugin.ts. /list answers anyone
-// (canLaunch tells whether this browser runs on the PC); /launch only answers
-// localhost.
+// (canLaunch tells whether this browser runs on the PC); /launch and /running
+// only answer localhost.
 const API_BASE = '/api/apps';
 
 export class LauncherHttpError extends Error {
@@ -27,6 +27,13 @@ export async function fetchLauncherList(): Promise<LauncherListDto> {
   const response = await fetch(`${API_BASE}/list`, { cache: 'no-store' });
   if (!response.ok) throw new LauncherHttpError(response.status, null);
   return (await response.json()) as LauncherListDto;
+}
+
+/** Ids of the programs open on the PC; throws LauncherHttpError otherwise. */
+export async function fetchRunningApps(): Promise<string[]> {
+  const response = await fetch(`${API_BASE}/running`, { cache: 'no-store' });
+  if (!response.ok) throw new LauncherHttpError(response.status, null);
+  return ((await response.json()) as RunningAppsDto).running;
 }
 
 /** Resolves once `start` returned; throws LauncherHttpError otherwise. */

@@ -1,7 +1,9 @@
-// App dock (spec 18). The list comes from launcher.config.json through
-// server/launcherPlugin.ts, which never sends target or args to the client.
+// App dock (specs 18 and 19). The list comes from launcher.config.json through
+// server/launcherPlugin.ts, which never sends target, args or process to the
+// client. A group holds programs and one-level folders of programs.
 
 export interface LauncherAppDto {
+  kind: 'app';
   id: string;
   name: string;
   icon?: string; // Phosphor name, kebab-case
@@ -10,7 +12,24 @@ export interface LauncherAppDto {
   color?: string;
 }
 
+export interface LauncherFolderDto {
+  kind: 'folder';
+  id: string;
+  name: string;
+  icon?: string; // a folder always has icon or image
+  image?: string;
+  color?: string;
+  apps: LauncherAppDto[];
+}
+
+export type LauncherItemDto = LauncherAppDto | LauncherFolderDto;
+
 export type LauncherListDto =
-  | { status: 'ok'; canLaunch: boolean; groups: LauncherAppDto[][] }
+  | { status: 'ok'; canLaunch: boolean; groups: LauncherItemDto[][] }
   | { status: 'missing' }
   | { status: 'invalid'; error: string };
+
+/** Ids of the programs open on the PC (never folders). Localhost only. */
+export interface RunningAppsDto {
+  running: string[];
+}
