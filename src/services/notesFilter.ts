@@ -1,4 +1,5 @@
 import type { Note } from '../types/notes';
+import { markdownToPlainText } from './noteMarkdown';
 import { applyNotesOrder } from './notesOrder';
 
 // Order, search and mosaic helpers of the Notes card (spec 17).
@@ -13,16 +14,30 @@ export function normalizeSearch(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+// Per note, so a key press doesn't parse every note's Markdown again. A saved or
+// reloaded note is a new object, and the old entry goes away with the old one.
+const searchableContent = new WeakMap<Note, string>();
+
+function getSearchableContent(note: Note): string {
+  let content = searchableContent.get(note);
+  if (content === undefined) {
+    content = normalizeSearch(markdownToPlainText(note.content));
+    searchableContent.set(note, content);
+  }
+  return content;
+}
+
 /**
  * Notes whose title or content contains `query` (trimmed, case- and
- * accent-insensitive) and that carry `label` (null = All). Both at once.
+ * accent-insensitive) and that carry `label` (null = All). Both at once. The
+ * content is searched without its Markdown symbols.
  */
 export function filterNotes(notes: Note[], query: string, label: string | null): Note[] {
   const needle = normalizeSearch(query.trim());
   return notes.filter(
     (note) =>
       (label === null || note.labels.includes(label)) &&
-      (needle === '' || normalizeSearch(note.title).includes(needle) || normalizeSearch(note.content).includes(needle)),
+      (needle === '' || normalizeSearch(note.title).includes(needle) || getSearchableContent(note).includes(needle)),
   );
 }
 

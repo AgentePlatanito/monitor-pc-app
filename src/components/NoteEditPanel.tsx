@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, ArrowSquareOut, PushPin, Trash, X } from '@phosphor-icons/react';
+import { useNoteEditor } from '../hooks/useNoteEditor';
 import { usePanelDismiss } from '../hooks/usePanelDismiss';
+import NoteEditor from './NoteEditor';
 import type { NewNote, Note, NoteChanges, NoteLabel } from '../types/notes';
 
 interface NoteEditPanelProps {
@@ -45,7 +47,7 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
   // it, so a background reload never touches the draft
   const [original] = useState(note);
   const [title, setTitle] = useState(note?.title ?? '');
-  const [content, setContent] = useState(note?.content ?? '');
+  const { editor, baseline, getContent } = useNoteEditor(original?.content ?? '');
   const [selectedLabels, setSelectedLabels] = useState<string[]>(note?.labels ?? initialLabels);
   const [pinned, setPinned] = useState(note?.pinned ?? false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -67,7 +69,8 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
   const pendingChanges = (): NoteChanges => {
     const changes: NoteChanges = {};
     if (title !== (original?.title ?? '')) changes.title = title;
-    if (content !== (original?.content ?? '')) changes.content = content;
+    const content = getContent();
+    if (content !== baseline) changes.content = content;
     if (!sameLabels(selectedLabels, original?.labels ?? [])) changes.labels = selectedLabels;
     if (pinned !== (original?.pinned ?? false)) changes.pinned = pinned;
     return changes;
@@ -81,7 +84,7 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
       if (action === 'delete') {
         if (original) await onDelete(original.id);
       } else if (!original) {
-        await onCreate({ title, content, labels: selectedLabels, pinned });
+        await onCreate({ title, content: getContent(), labels: selectedLabels, pinned });
       } else {
         const changes = pendingChanges();
         // Archiving unpins, like Keep: an archived pinned note has no section
@@ -108,7 +111,7 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
       return;
     }
     if (isNew) {
-      const isEmpty = title.trim() === '' && content.trim() === '' && selectedLabels.length === 0;
+      const isEmpty = title.trim() === '' && editor.getText().trim() === '' && selectedLabels.length === 0;
       if (isEmpty) onClose();
       else void run('save');
       return;
@@ -167,15 +170,7 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
         placeholder="Title"
         aria-label="Title"
       />
-      <textarea
-        className="task-edit-notes note-edit-content"
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        disabled={isSaving}
-        placeholder="Note"
-        aria-label="Note"
-        rows={5}
-      />
+      <NoteEditor editor={editor} disabled={isSaving} />
 
       {labels.length > 0 && (
         <div className="task-edit-field">
