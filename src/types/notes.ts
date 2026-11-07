@@ -13,7 +13,7 @@ export interface NoteLabel {
 export interface Note {
   id: string; // Notion page id
   title: string; // plain text, may be ''
-  content: string; // plain text with '\n'
+  content: string; // Markdown (GFM with breaks); old plain text reads the same
   labels: string[]; // names, in Notion's order
   pinned: boolean; // `fixed` property
   archived: boolean; // `archived` property

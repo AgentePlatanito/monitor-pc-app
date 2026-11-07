@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import { CircleNotch, PushPin } from '@phosphor-icons/react';
+import NoteContent from './NoteContent';
 import type { Note, NotionColor } from '../types/notes';
 
 interface NoteItemProps {
@@ -15,8 +16,8 @@ interface NoteItemProps {
   isDropTarget?: boolean; // the dragged note would take this note's slot
 }
 
-// One note of the mosaic (spec 17): bold title, content clamped to 10 lines
-// and the label chips in their Notion colors. Empty titles are not shown.
+// One note of the mosaic (spec 17): bold title, formatted content cut at 10
+// lines and the label chips in their Notion colors. Empty titles are not shown.
 // The pin shows on hover / focus, always when pinned and on touch screens.
 // Clicking the note (or Enter / Space) opens the note panel.
 // The note is tinted with its first label's color (none without labels).
@@ -71,7 +72,7 @@ function NoteItem({
         </button>
       )}
       {note.title.trim() !== '' && <h3 className="note-title">{note.title}</h3>}
-      {note.content !== '' && <p className="note-content">{note.content}</p>}
+      {note.content !== '' && <NoteContent content={note.content} />}
       {note.labels.length > 0 && (
         <div className="note-labels">
           {note.labels.map((label) => (

@@ -3215,11 +3215,9 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Cut at 10 lines of normal text: line-clamp doesn't work across blocks */
 .note-content {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 10;
-  line-clamp: 10;
+  max-height: 10lh;
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -3259,7 +3257,13 @@ body {
 
 /* Note panel: .task-edit-panel's glass, wider for writing */
 .note-edit-panel {
-  width: min(600px, calc(100% - 16px));
+  width: min(760px, calc(100% - 16px));
+}
+
+/* If the panel doesn't fit the card, only the editor gives up height (it has
+   its own scroll, and stops at 5 lines): no nested scrolls in the normal case */
+.note-edit-panel > * {
+  flex-shrink: 0;
 }
 
 /* Pin toggle next to the X (.cal-popover-close, absolute top right) */
@@ -3303,13 +3307,204 @@ body {
   width: calc(100% - 70px); /* clear of the pin and the X */
 }
 
-/* Grows with its content from 5 to 16 lines, then scrolls (field-sizing; a
-   browser without it keeps rows="5" and the manual resize) */
-@supports (field-sizing: content) {
-  .note-edit-content {
-    min-height: calc(5lh + 18px); /* + padding and border */
-    max-height: calc(16lh + 18px);
-  }
+/* Formatting bar of the editor (spec 20); wraps to another row if it doesn't fit */
+.note-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.note-editor-group {
+  display: flex;
+  gap: 2px;
+}
+
+.note-editor-group + .note-editor-group {
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.note-editor-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.note-editor-btn:hover:not(:disabled) {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.note-editor-btn.is-active {
+  color: var(--gpu-color);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.note-editor-btn svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Writing area: grows with its content from 5 to 22 lines, then scrolls inside,
+   so the bar above it stays in place */
+.note-edit-panel > .note-editor-body {
+  flex-shrink: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(5lh + 18px); /* + padding and border */
+  max-height: calc(22lh + 18px);
+  margin-top: -6px; /* closer to its bar than the panel's gap */
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.note-editor-body:focus-within {
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-halo);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Fills the box so a click anywhere in it starts writing */
+.note-editor-body .ProseMirror {
+  flex: 1 0 auto;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+
+.note-editor-body .ProseMirror:focus-visible {
+  outline: none; /* the box shows the focus, like the other text fields */
+}
+
+.note-editor-body .ProseMirror[contenteditable='false'] {
+  opacity: 0.6;
+}
+
+.note-editor-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* Blocks of a note, the same in the editor and in the mosaic */
+:is(.note-editor-body, .note-content) :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, hr) {
+  margin: 0 0 0.4em;
+}
+
+:is(.note-editor-body .ProseMirror, .note-content, li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+
+:is(.note-editor-body, .note-content) :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+:is(.note-editor-body, .note-content) h1 {
+  font-size: 1.5em;
+}
+
+:is(.note-editor-body, .note-content) h2 {
+  font-size: 1.25em;
+}
+
+:is(.note-editor-body, .note-content) :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+:is(.note-editor-body, .note-content) blockquote {
+  padding-left: 0.8em;
+  border-left: 3px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-secondary);
+}
+
+:is(.note-editor-body, .note-content) hr {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+:is(.note-editor-body, .note-content) code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.92em;
+}
+
+:is(.note-editor-body, .note-content) pre {
+  padding: 8px 10px;
+  border-radius: 8px;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:is(.note-editor-body, .note-content) pre code {
+  padding: 0;
+  background: none;
+}
+
+/* Checklist: li > box + div. In the editor the box is @tiptap/extension-list's
+   label + input; in the mosaic, an icon */
+:is(.note-editor-body, .note-content) ul[data-type='taskList'] {
+  padding-left: 0;
+  list-style: none;
+}
+
+:is(.note-editor-body, .note-content) ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.note-content ul[data-type='taskList'] > li > svg {
+  flex: none;
+  width: 1em;
+  height: 1lh;
+}
+
+.note-content ul[data-type='taskList'] > li[data-checked='true'] > svg {
+  color: var(--text-secondary);
+}
+
+.note-editor-body ul[data-type='taskList'] > li > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+
+.note-editor-body ul[data-type='taskList'] > li > label input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--gpu-color);
+  cursor: pointer;
+}
+
+:is(.note-editor-body, .note-content) ul[data-type='taskList'] > li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:is(.note-editor-body, .note-content) ul[data-type='taskList'] > li[data-checked='true'] > div {
+  color: var(--text-secondary);
+  text-decoration: line-through;
 }
 
 .note-edit-labels {
