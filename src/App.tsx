@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { WifiSlash } from '@phosphor-icons/react';
 import './App.css';
 import ClockCard from './components/ClockCard';
@@ -13,6 +13,7 @@ import CameraCard from './components/CameraCard';
 import CalendarCard from './components/CalendarCard';
 import TasksCard from './components/TasksCard';
 import NotesCard from './components/NotesCard';
+import ShortcutsCard from './components/ShortcutsCard';
 import AppDock from './components/AppDock';
 import SideDock from './components/SideDock';
 import GaugeDefs from './components/GaugeDefs';
@@ -20,6 +21,8 @@ import RefreshRateControl from './components/RefreshRateControl';
 import { useSensorData } from './hooks/useSensorData';
 import { useWeather } from './hooks/useWeather';
 import { useDesktopNotifications } from './hooks/useDesktopNotifications';
+import { useFullscreen } from './hooks/useFullscreen';
+import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { usePomodoroTimer } from './hooks/usePomodoroTimer';
 
 const NOTIFICATION_TITLE = 'Pomodoro Timer';
@@ -33,7 +36,7 @@ const SKELETON_MODULES = [
   'module-network',
 ];
 
-export type AppView = 'home' | 'tasks' | 'notes' | 'system' | 'pomodoro' | 'camera';
+export type AppView = 'home' | 'tasks' | 'notes' | 'system' | 'pomodoro' | 'camera' | 'shortcuts';
 
 const VIEW_PARAM = 'view';
 
@@ -79,6 +82,7 @@ function App() {
   const [refreshRate, setRefreshRate] = useState<number | null>(1000);
   const { data, status, refresh } = useSensorData(refreshRate, view === 'system');
   const weather = useWeather();
+  const fullscreen = useFullscreen();
 
   const handlePlayPause = () => {
     if (pomodoro.state.isRunning) {
@@ -88,6 +92,41 @@ function App() {
     requestPermissionIfNeeded();
     pomodoro.start();
   };
+
+  // Alt+A waiting for Notes to load: leaving Notes before it opens drops it
+  const [newNoteRequested, setNewNoteRequested] = useState(false);
+  const clearNewNoteRequest = useCallback(() => setNewNoteRequested(false), []);
+
+  const selectView = (nextView: AppView) => {
+    setView(nextView);
+    if (nextView !== 'notes') clearNewNoteRequest();
+  };
+
+  // The view Alt+K returns to from Keys, and where Alt+1 / Alt+2 count from
+  // while in Keys (spec 22). Never 'shortcuts': only Alt+K enters Keys.
+  const [viewBeforeShortcuts, setViewBeforeShortcuts] = useState<AppView>('home');
+
+  const toggleShortcuts = () => {
+    if (view === 'shortcuts') {
+      selectView(viewBeforeShortcuts);
+      return;
+    }
+    setViewBeforeShortcuts(view);
+    selectView('shortcuts');
+  };
+
+  useGlobalShortcuts({
+    cycleView: view === 'shortcuts' ? viewBeforeShortcuts : view,
+    onSelectView: selectView,
+    onToggleShortcuts: toggleShortcuts,
+    onNewNote: () => {
+      setView('notes');
+      setNewNoteRequested(true);
+    },
+    onTogglePomodoro: handlePlayPause,
+    canToggleFullscreen: fullscreen.isSupported,
+    onToggleFullscreen: fullscreen.toggle,
+  });
 
   // Disconnected badge + refresh rate live inside the clock card, and only in
   // System, the one mode where sensors are polled
@@ -127,7 +166,7 @@ function App() {
   } else if (view === 'notes') {
     modules = (
       <>
-        <NotesCard />
+        <NotesCard newNoteRequested={newNoteRequested} onNewNoteHandled={clearNewNoteRequest} />
         {clockCard}
       </>
     );
@@ -150,6 +189,13 @@ function App() {
     modules = (
       <>
         <CameraCard />
+        {clockCard}
+      </>
+    );
+  } else if (view === 'shortcuts') {
+    modules = (
+      <>
+        <ShortcutsCard />
         {clockCard}
       </>
     );
@@ -178,7 +224,7 @@ function App() {
   return (
     <>
       <GaugeDefs />
-      <SideDock view={view} onSelect={setView} pomodoro={pomodoro.state} />
+      <SideDock view={view} onSelect={selectView} pomodoro={pomodoro.state} />
       <div className="dashboard" data-mode={view}>
         {modules}
         <AppDock view={view} />

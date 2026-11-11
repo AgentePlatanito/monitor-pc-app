@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Archive, ArrowSquareOut, PushPin, Trash, X } from '@phosphor-icons/react';
+import { SHORTCUT_SAVE_CODE } from '../constants/shortcuts';
+import { isCtrlOnly } from '../hooks/useGlobalShortcuts';
 import { useNoteEditor } from '../hooks/useNoteEditor';
 import { usePanelDismiss } from '../hooks/usePanelDismiss';
 import NoteEditor from './NoteEditor';
@@ -120,6 +122,16 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
     else void run('save');
   };
   usePanelDismiss(panelRef, requestClose);
+
+  // Ctrl+S (spec 21): same flow as Esc. useGlobalShortcuts keeps it from the browser.
+  const handleSaveShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (isCtrlOnly(event) && event.code === SHORTCUT_SAVE_CODE && !event.repeat) requestClose();
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleSaveShortcut(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const toggleLabel = (name: string) =>
     setSelectedLabels((current) =>
