@@ -13,6 +13,8 @@ const DOCK_ITEMS: { view: AppView; label: string; icon: Icon }[] = [
   { view: 'pomodoro', label: 'Focus', icon: Timer },
   { view: 'camera', label: 'Camera', icon: VideoCamera },
 ];
+// Same order as SHORTCUT_CYCLE_VIEWS. Keys has no button: only Alt+K opens it
+// (spec 22), and then no button is active.
 
 interface SideDockProps {
   view: AppView;

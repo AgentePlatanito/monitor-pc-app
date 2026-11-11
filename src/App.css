@@ -221,7 +221,7 @@ body {
   }
 
   /* Full width in every mode: clock, calendar, gauge cards (gauge + stat bars),
-     Pomodoro, camera, tasks and notes */
+     Pomodoro, camera, tasks, notes and shortcuts */
   .module-clock,
   .module-calendar,
   .module-cpu,
@@ -229,7 +229,8 @@ body {
   .card.module-pomodoro,
   .card.module-camera,
   .card.module-tasks,
-  .card.module-notes {
+  .card.module-notes,
+  .card.module-shortcuts {
     grid-column: span 2;
   }
 }
@@ -290,18 +291,20 @@ body {
     grid-row: 2;
   }
 
-  /* Focus / Camera / Tasks / Notes: main module 14 + clock 6, both double height */
+  /* Focus / Camera / Tasks / Notes / Keys: main module 14 + clock 6, both double height */
   .dashboard[data-mode='pomodoro'] .module-pomodoro,
   .dashboard[data-mode='camera'] .module-camera,
   .dashboard[data-mode='tasks'] .module-tasks,
-  .dashboard[data-mode='notes'] .module-notes {
+  .dashboard[data-mode='notes'] .module-notes,
+  .dashboard[data-mode='shortcuts'] .module-shortcuts {
     grid-column: 1 / span 14;
     grid-row: 1 / span 2;
   }
   .dashboard[data-mode='pomodoro'] .module-clock,
   .dashboard[data-mode='camera'] .module-clock,
   .dashboard[data-mode='tasks'] .module-clock,
-  .dashboard[data-mode='notes'] .module-clock {
+  .dashboard[data-mode='notes'] .module-clock,
+  .dashboard[data-mode='shortcuts'] .module-clock {
     grid-column: 15 / span 6;
     grid-row: 1 / span 2;
   }
@@ -2944,6 +2947,83 @@ body {
   position: relative; /* the note panel and the toast are placed inside it */
 }
 
+/* --- Keyboard shortcuts legend (spec 21) --- */
+.shortcuts-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcuts-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Inside the scroller and with no height of its own: with one, the columns
+   would overflow sideways instead of scrolling */
+.shortcuts-groups {
+  columns: 260px;
+  column-gap: 32px;
+}
+
+.shortcuts-group {
+  break-inside: avoid;
+  padding-bottom: 24px;
+}
+
+.shortcuts-group-title {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.shortcuts-list {
+  margin: 0;
+}
+
+.shortcuts-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.shortcuts-action {
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+
+.shortcuts-keys {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.shortcuts-keys kbd {
+  min-width: 26px;
+  padding: 2px 8px;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-family);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+
 /* Archived toggle (and any other on/off header icon button) when on */
 .cal-icon-btn.is-active {
   color: #000;
@@ -3536,7 +3616,8 @@ body {
   .card.module-pomodoro,
   .card.module-camera,
   .card.module-tasks,
-  .card.module-notes {
+  .card.module-notes,
+  .card.module-shortcuts {
     min-height: 520px;
   }
 }
@@ -3568,7 +3649,7 @@ body {
    - Home: big centered column
    - System: time/date on the left and weather on the right in one row, with
      the system controls slot absolutely positioned at the bottom
-   - Focus / Camera / Tasks / Notes: compact column with the weather stacked */
+   - Focus / Camera / Tasks / Notes / Keys: compact column with the weather stacked */
 @media (min-width: 1400px) {
   .dashboard[data-mode='home'] .clock-wrapper {
     gap: 24px;
@@ -3613,25 +3694,29 @@ body {
   .dashboard[data-mode='pomodoro'] .clock-wrapper,
   .dashboard[data-mode='camera'] .clock-wrapper,
   .dashboard[data-mode='tasks'] .clock-wrapper,
-  .dashboard[data-mode='notes'] .clock-wrapper {
+  .dashboard[data-mode='notes'] .clock-wrapper,
+  .dashboard[data-mode='shortcuts'] .clock-wrapper {
     gap: 24px;
   }
   .dashboard[data-mode='pomodoro'] .clock-time,
   .dashboard[data-mode='camera'] .clock-time,
   .dashboard[data-mode='tasks'] .clock-time,
-  .dashboard[data-mode='notes'] .clock-time {
+  .dashboard[data-mode='notes'] .clock-time,
+  .dashboard[data-mode='shortcuts'] .clock-time {
     font-size: 4.5rem;
   }
   .dashboard[data-mode='pomodoro'] .clock-date,
   .dashboard[data-mode='camera'] .clock-date,
   .dashboard[data-mode='tasks'] .clock-date,
-  .dashboard[data-mode='notes'] .clock-date {
+  .dashboard[data-mode='notes'] .clock-date,
+  .dashboard[data-mode='shortcuts'] .clock-date {
     font-size: 1.2rem;
   }
   .dashboard[data-mode='pomodoro'] .weather-integrated,
   .dashboard[data-mode='camera'] .weather-integrated,
   .dashboard[data-mode='tasks'] .weather-integrated,
-  .dashboard[data-mode='notes'] .weather-integrated {
+  .dashboard[data-mode='notes'] .weather-integrated,
+  .dashboard[data-mode='shortcuts'] .weather-integrated {
     margin-top: 15px;
     flex-direction: column;
     text-align: center;

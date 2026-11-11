@@ -218,9 +218,14 @@ function NotesMosaic({
   );
 }
 
+interface NotesCardProps {
+  newNoteRequested: boolean; // Alt+N pending, state of App
+  onNewNoteHandled: () => void; // opened or dropped
+}
+
 // Notion notes in a Google Keep-style mosaic (spec 17). Read and written
 // through the Vite server, localhost only. Mounted only in the Notes mode.
-function NotesCard() {
+function NotesCard({ newNoteRequested, onNewNoteHandled }: NotesCardProps) {
   const notes = useNotionNotes();
   const isReady = notes.status === 'ready' && !notes.loadError;
   // Not persisted: entering Notes always starts with the archived notes hidden
@@ -254,6 +259,18 @@ function NotesCard() {
   // Gone after a reload (deleted in Notion...): close the panel
   if (editing && editing !== NEW_NOTE && !editingNote && notes.busyNoteId === null) setEditing(null);
   const isBusy = notes.busyNoteId !== null;
+
+  // Alt+N (spec 21): waits for the load and for a running mutation. It never
+  // replaces a panel that is already open, and a load that doesn't end ready
+  // drops the request, leaving that state on screen.
+  if (newNoteRequested && isReady && !isBusy && editing === null) {
+    setShowArchived(false);
+    setEditing(NEW_NOTE);
+  }
+  const isNewNoteWaiting = notes.status === 'loading' || (isReady && isBusy);
+  useEffect(() => {
+    if (newNoteRequested && !isNewNoteWaiting) onNewNoteHandled();
+  }, [newNoteRequested, isNewNoteWaiting, onNewNoteHandled]);
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const columns = useColumnCount(bodyRef, isReady);
