@@ -3,6 +3,7 @@ import { ArrowClockwise, CloudSlash, ListChecks, Lock, SignOut, WarningCircle } 
 import { useGoogleTasks, type GoogleTasksState } from '../hooks/useGoogleTasks';
 import { arrangeColumn, dropPreviousId, subtasksOf } from '../services/taskOrder';
 import type { NewTask, Task } from '../types/tasks';
+import { TasksHeaderSkeleton, TasksSkeleton } from './LoadingSkeletons';
 import TaskColumn from './TaskColumn';
 import TaskCreatePanel from './TaskCreatePanel';
 import TaskEditPanel from './TaskEditPanel';
@@ -22,7 +23,7 @@ function useNow(): Date {
 function TasksStateBody({ tasks }: { tasks: GoogleTasksState }) {
   switch (tasks.status) {
     case 'loading':
-      return <div className="cal-state">Loading…</div>;
+      return <TasksSkeleton />;
     case 'not-configured':
       return (
         <div className="cal-state">
@@ -164,6 +165,7 @@ function TasksCard() {
             <span>Tasks</span>
           </div>
           {isReady && <TasksAccountControls tasks={tasks} />}
+          {tasks.status === 'loading' && <TasksHeaderSkeleton />}
         </div>
 
         {/* Failed mutation: closes by itself after TASKS_ERROR_TOAST_MS (hook) */}

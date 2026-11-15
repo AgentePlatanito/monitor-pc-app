@@ -1,4 +1,4 @@
-import { HOUR_HEIGHT_PX } from '../constants/calendar';
+import { DAY_DEFAULT_SCROLL_HOUR, HOUR_HEIGHT_PX } from '../constants/calendar';
 import type { CalendarEvent } from '../types/calendar';
 
 // Pure layout helpers for CalendarCard (spec 13): per-day clipping of events
@@ -103,4 +103,12 @@ export function layoutDayEvents(events: CalendarEvent[], day: Date): PositionedE
   flushGroup();
 
   return positioned;
+}
+
+// Scroll position of Day / Week (and their loading skeletons) on mount and on
+// date change: the hour before the current one when today is shown,
+// DAY_DEFAULT_SCROLL_HOUR otherwise
+export function initialScrollTop(showsToday: boolean, now: Date = new Date()): number {
+  const hour = showsToday ? now.getHours() - 1 : DAY_DEFAULT_SCROLL_HOUR;
+  return Math.max(0, hour * HOUR_HEIGHT_PX);
 }

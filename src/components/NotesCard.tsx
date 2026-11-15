@@ -6,6 +6,7 @@ import { useNotionNotes, type NotionNotesState } from '../hooks/useNotionNotes';
 import { columnCount, distributeColumns, filterNotes, sortByLastEdited, splitSections } from '../services/notesFilter';
 import { applyNotesOrder, moveNoteId, notesTabKey } from '../services/notesOrder';
 import type { Note as NoteData, NoteLabel, NotionColor } from '../types/notes';
+import { NotesHeaderSkeleton, NotesSkeleton } from './LoadingSkeletons';
 import NoteEditPanel from './NoteEditPanel';
 import NoteItem from './NoteItem';
 
@@ -31,7 +32,7 @@ function useColumnCount(ref: RefObject<HTMLElement | null>, enabled: boolean): n
 function NotesStateBody({ notes }: { notes: NotionNotesState }) {
   switch (notes.status) {
     case 'loading':
-      return <div className="cal-state">Loading notes…</div>;
+      return <NotesSkeleton />;
     case 'not-configured':
       return (
         <div className="cal-state">
@@ -373,6 +374,7 @@ function NotesCard({ newNoteRequested, onNewNoteHandled }: NotesCardProps) {
               )}
             </div>
           )}
+          {notes.status === 'loading' && <NotesHeaderSkeleton />}
         </div>
 
         {/* Failed pin: closes by itself after NOTES_ERROR_TOAST_MS (hook) */}
