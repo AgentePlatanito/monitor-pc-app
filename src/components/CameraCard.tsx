@@ -24,10 +24,7 @@ const BADGE_LABELS: Record<CameraStreamStatus, string> = {
   offline: 'OFFLINE',
 };
 
-const PLACEHOLDER_TEXT: Record<Exclude<CameraStreamStatus, 'live'>, string> = {
-  connecting: 'Connecting…',
-  offline: 'Camera offline — retrying…',
-};
+const OFFLINE_TEXT = 'Camera offline — retrying…';
 
 const DIRECTION_ICONS: Record<PtzDirection, ReactNode> = {
   up: <CaretUp />,
@@ -172,7 +169,16 @@ function CameraCard() {
       </div>
 
       <div className="camera-layout">
-        <div className="video-feed-container">
+        {/* Connecting: the feed area shimmers like the other loading skeletons */}
+        <div
+          className={`video-feed-container${status === 'connecting' ? ' is-connecting' : ''}`}
+          aria-busy={status === 'connecting'}
+        >
+          {status === 'connecting' && (
+            <span className="visually-hidden" role="status">
+              Connecting to camera…
+            </span>
+          )}
           {/* Always rendered: useCameraStream attaches to it on mount. */}
           {/* Digital zoom: CSS scale around the center, clipped by the container. */}
           <video
@@ -183,10 +189,10 @@ function CameraCard() {
             muted
             playsInline
           />
-          {status !== 'live' && (
+          {status === 'offline' && (
             <div className="video-feed-placeholder">
               <CameraSlash className="video-feed-icon" />
-              <div className="video-feed-status">{PLACEHOLDER_TEXT[status]}</div>
+              <div className="video-feed-status">{OFFLINE_TEXT}</div>
             </div>
           )}
           <div className="cam-osd cam-osd-top-left">{osdText}</div>

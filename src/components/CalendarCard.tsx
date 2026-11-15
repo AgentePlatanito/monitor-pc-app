@@ -22,7 +22,6 @@ import {
 import {
   CALENDAR_IDLE_RETURN_MS,
   CALENDAR_NOW_TICK_MS,
-  DAY_DEFAULT_SCROLL_HOUR,
   HOUR_HEIGHT_PX,
   MIN_EVENT_HEIGHT_PX,
 } from '../constants/calendar';
@@ -37,7 +36,8 @@ import {
   pad,
   startOfDay,
 } from '../services/calendarDates';
-import { eventsForDay, layoutDayEvents, type PositionedEvent } from '../services/calendarLayout';
+import { eventsForDay, initialScrollTop, layoutDayEvents, type PositionedEvent } from '../services/calendarLayout';
+import { CalendarDaySkeleton, CalendarHeaderSkeleton, CalendarWeekSkeleton } from './LoadingSkeletons';
 import type { CalendarEvent, CalendarNotice, CalendarViewMode } from '../types/calendar';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -61,13 +61,6 @@ function columnStyle(column: number, columnCount: number, inset: number): CSSPro
     width: `calc((100% - ${2 * inset}px) / ${columnCount} - ${EVENT_COLUMN_GAP_PX}px)`,
     right: 'auto',
   };
-}
-
-// Scroll position on mount / date change: the hour before the current one
-// when today is shown, DAY_DEFAULT_SCROLL_HOUR otherwise
-function initialScrollTop(showsToday: boolean): number {
-  const hour = showsToday ? new Date().getHours() - 1 : DAY_DEFAULT_SCROLL_HOUR;
-  return Math.max(0, hour * HOUR_HEIGHT_PX);
 }
 
 function nowLineTop(now: Date): number {
@@ -403,11 +396,16 @@ function NoticeText({ notice }: { notice: CalendarNotice | null }) {
   return notice ? <p className="cal-state-notice">{NOTICE_TEXT[notice]}</p> : null;
 }
 
-// Body of every status except a loaded `ready`
-function CalendarStateBody({ calendar }: { calendar: GoogleCalendarState }) {
+// Body of every status except a loaded `ready`. The first load is always in
+// Day (the mode starts there), so its skeleton is Day's.
+function CalendarStateBody({ calendar, isToday, now }: { calendar: GoogleCalendarState; isToday: boolean; now: Date }) {
   switch (calendar.status) {
     case 'loading':
-      return <div className="cal-state">{calendar.loadError ? "Couldn't load events" : 'Loading…'}</div>;
+      return calendar.loadError ? (
+        <div className="cal-state">Couldn't load events</div>
+      ) : (
+        <CalendarDaySkeleton isToday={isToday} now={now} />
+      );
     case 'not-configured':
       return (
         <div className="cal-state">
@@ -586,12 +584,17 @@ function CalendarCard() {
               </div>
             </>
           )}
+          {calendar.status === 'loading' && !calendar.loadError && <CalendarHeaderSkeleton />}
         </div>
 
         {!showViews ? (
-          <CalendarStateBody calendar={calendar} />
+          <CalendarStateBody calendar={calendar} isToday={isToday} now={now} />
         ) : !showEvents ? (
-          <div className="cal-state">Loading…</div>
+          mode === 'day' ? (
+            <CalendarDaySkeleton key={viewDateMs} isToday={isToday} now={now} />
+          ) : (
+            <CalendarWeekSkeleton key={weekStartMs} weekStart={weekStart} now={now} />
+          )
         ) : mode === 'day' ? (
           <DayView
             allDayEvents={dayAllDayEvents}
