@@ -1,7 +1,6 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { CaretDown, CaretRight, CircleNotch, Plus } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, Plus } from '@phosphor-icons/react';
 import { COMPLETED_VISIBLE_LIMIT } from '../constants/tasks';
-import { creatingTaskId } from '../hooks/useGoogleTasks';
 import { DUE_GROUP_LABELS, dueGroup, type DueGroup } from '../services/taskDates';
 import { arrangeColumn } from '../services/taskOrder';
 import type { Task, TaskList } from '../types/tasks';
@@ -15,7 +14,6 @@ interface TaskColumnProps {
   dropIndex: number | null; // insertion index in this column, while hovered
   onToggleComplete: (task: Task) => void;
   onOpenTask: (task: Task) => void;
-  creatingTitle: string; // title of the task being created, shown while it waits for Google
   onAddTask: (listId: string) => void; // `+`: opens the create panel
   onDragStartTask: (task: Task) => void;
   onDragEndTask: () => void;
@@ -44,7 +42,6 @@ function TaskColumn({
   dropIndex,
   onToggleComplete,
   onOpenTask,
-  creatingTitle,
   onAddTask,
   onDragStartTask,
   onDragEndTask,
@@ -93,7 +90,6 @@ function TaskColumn({
     );
   }
   const listId = list.id;
-  const isCreating = busyTaskId === creatingTaskId(listId);
 
   // Accepts the drag over this element and reports the insertion index
   const acceptDrag = (event: DragEvent<HTMLElement>, index: number) => {
@@ -173,18 +169,6 @@ function TaskColumn({
       </div>
 
       <div className="task-column-body">
-        {/* The new task waits for Google in place, at the top */}
-        {isCreating && (
-          <div className="task-item is-pending" aria-busy="true">
-            <span className="task-check">
-              <CircleNotch className="task-spinner" />
-            </span>
-            <div className="task-body">
-              <div className="task-title">{creatingTitle}</div>
-            </div>
-          </div>
-        )}
-
         {rows.map(({ task, isSubtask }) => {
           const header = groupStarts.get(task.id);
           return (

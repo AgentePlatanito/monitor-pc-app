@@ -51,6 +51,7 @@ export const SHORTCUT_GROUPS: { title: string; items: { keys: string[]; action: 
   {
     title: 'Tasks',
     items: [
+      { keys: ['Ctrl+S'], action: 'Save or create task' },
       { keys: ['Enter'], action: 'Create task, in the new task title' },
       { keys: ['Enter'], action: 'Add subtask, in the subtask field' },
     ],

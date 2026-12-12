@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowClockwise, CloudSlash, ListChecks, Lock, SignOut, WarningCircle } from '@phosphor-icons/react';
 import { useGoogleTasks, type GoogleTasksState } from '../hooks/useGoogleTasks';
 import { arrangeColumn, dropPreviousId, subtasksOf } from '../services/taskOrder';
-import type { NewTask, Task } from '../types/tasks';
+import type { Task } from '../types/tasks';
 import { TasksHeaderSkeleton, TasksSkeleton } from './LoadingSkeletons';
 import TaskColumn from './TaskColumn';
 import TaskCreatePanel from './TaskCreatePanel';
@@ -116,10 +116,8 @@ function TasksCard() {
   // Gone after a reload (deleted elsewhere, sign out...): close the panel
   if (editingTaskId && !editingTask && tasks.busyTaskId === null) setEditingTaskId(null);
 
-  // Create panel: the list whose `+` opened it (null = closed), and the title
-  // shown in that column while Google creates the task
+  // Create panel: the list whose `+` opened it (null = closed)
   const [creatingInListId, setCreatingInListId] = useState<string | null>(null);
-  const [creatingTitle, setCreatingTitle] = useState('');
   const foundLists = tasks.lists.filter((list) => list.id !== null);
 
   // Drag & drop: the dragged task and where it would land (list + index among
@@ -150,10 +148,6 @@ function TasksCard() {
 
   const toggleComplete = (task: Task) => {
     void tasks.updateTask(task, { completed: !task.completed });
-  };
-  const createTask = (listId: string, task: NewTask) => {
-    setCreatingTitle(task.title);
-    void tasks.createTask(listId, task);
   };
 
   return (
@@ -193,7 +187,6 @@ function TasksCard() {
                 busyTaskId={tasks.busyTaskId}
                 onToggleComplete={toggleComplete}
                 onOpenTask={(task) => setEditingTaskId(task.id)}
-                creatingTitle={creatingTitle}
                 onAddTask={(listId) => {
                   setEditingTaskId(null);
                   setCreatingInListId(listId);
@@ -218,11 +211,11 @@ function TasksCard() {
             subtasks={subtasksOf(editingList.tasks, editingTask.id)}
             now={now}
             busyTaskId={tasks.busyTaskId}
-            onSave={(changes) => void tasks.updateTask(editingTask, changes)}
-            onDelete={() => void tasks.deleteTask(editingTask)}
+            onSave={(changes) => tasks.saveTask(editingTask, changes)}
+            onDelete={() => tasks.removeTask(editingTask)}
             onToggleSubtask={toggleComplete}
             onOpenSubtask={(subtask) => setEditingTaskId(subtask.id)}
-            onAddSubtask={(title) => void tasks.createTask(editingTask.listId, { title }, editingTask.id)}
+            onAddSubtask={(title) => void tasks.addSubtask(editingTask.listId, editingTask.id, title)}
             onClose={() => setEditingTaskId(null)}
           />
         )}
@@ -233,7 +226,7 @@ function TasksCard() {
             initialListId={creatingInListId}
             now={now}
             isBusy={tasks.busyTaskId !== null}
-            onCreate={createTask}
+            onCreate={tasks.createTask}
             onClose={() => setCreatingInListId(null)}
           />
         )}
