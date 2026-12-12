@@ -1,6 +1,6 @@
 # 04 — Mockup v3: gauges con gradiente, RAM gauge, Storage, Network y Pomodoro visual
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 02, SPEC 03
 **Fecha:** 2026-10-06
 

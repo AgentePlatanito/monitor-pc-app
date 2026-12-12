@@ -1,6 +1,6 @@
 # 13 — Integración de Google Calendar con login de Google
 
-**Estado:** Hecho (revisado 2026-10-16)
+**Estado:** Implementado (revisado 2026-10-16)
 **Depende de:** SPEC 12
 **Fecha:** 2026-10-14
 

@@ -1,6 +1,6 @@
 # 05 — Vista Pomodoro (maqueta visual)
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 03, SPEC 04
 **Fecha:** 2026-10-06
 

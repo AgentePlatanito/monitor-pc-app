@@ -1,6 +1,6 @@
 # 01 — Liquid Glass Dashboard Mockup
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** Ninguno
 **Fecha:** 2026-09-18
 

@@ -1,6 +1,6 @@
 # 19 — Dock de programas: carpetas e indicador de programa abierto
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 18
 **Fecha:** 2026-10-30
 

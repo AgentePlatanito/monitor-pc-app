@@ -1,7 +1,29 @@
 {
   "name": "monitor-pc-app",
-  "private": true,
   "version": "0.0.0",
+  "description": "Dashboard Liquid Glass para Windows: sensores del PC (LibreHardwareMonitor), Google Calendar y Tasks, notas de Notion, Pomodoro, cámara ONVIF y lanzador de programas.",
+  "keywords": [
+    "dashboard",
+    "system-monitor",
+    "librehardwaremonitor",
+    "glassmorphism",
+    "react",
+    "vite",
+    "google-calendar",
+    "google-tasks",
+    "notion",
+    "pomodoro",
+    "go2rtc",
+    "onvif"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AgentePlatanito/monitor-pc-app.git"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

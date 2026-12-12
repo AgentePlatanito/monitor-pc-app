@@ -1,6 +1,6 @@
 # 15 — Sección Tasks: Google Tasks con listas Debo / Debería / Podría
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 12, SPEC 13
 **Fecha:** 2026-10-28
 

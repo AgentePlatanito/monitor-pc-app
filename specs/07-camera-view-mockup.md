@@ -1,6 +1,6 @@
 # 07 — Vista de cámara (maqueta visual) y botón en la card de red
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 04, SPEC 05
 **Fecha:** 2026-10-11
 

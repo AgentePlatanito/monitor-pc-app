@@ -1,6 +1,6 @@
 # 06 — Lógica del Pomodoro: timer, sonidos, notificaciones y persistencia
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 05
 **Fecha:** 2026-10-11
 

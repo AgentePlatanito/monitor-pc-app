@@ -1,6 +1,6 @@
 # 09 — Control PTZ de la cámara EZVIZ por ONVIF
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 08
 **Fecha:** 2026-10-11
 

@@ -1,204 +1,373 @@
 # 🖥️ Liquid Glass System Monitor
 
-Un dashboard de monitorización de sistema elegante y minimalista, construido con **React** y **Vite**. Este proyecto destaca por su estética "Liquid Glass" (Glassmorphism) inspirada en el diseño de Apple, optimizado específicamente para pantallas en formato horizontal (mobile-first apaisado).
+<p align="center">
+  <img src="docs/images/home.png" alt="Vista Home del dashboard: reloj con clima y calendario de la semana" width="100%">
+</p>
 
-## ✨ Características Principales
+<p align="center">
+  Un dashboard para Windows con estética <b>Liquid Glass</b> que reúne los sensores del PC, tu calendario, tareas y notas, un Pomodoro, una cámara de seguridad y un lanzador de programas en una sola pantalla.
+</p>
 
-*   **Diseño Liquid Glass:** Tarjetas translúcidas con desenfoque de fondo avanzado (`backdrop-filter`), biseles 3D sutiles y sombras de alto contraste adaptadas para un entorno Dark Mode.
-*   **Dock lateral y 5 modos:** Un dock fijo a la izquierda es la única navegación: **Home**, **Tasks**, **System**, **Focus** (Pomodoro) y **Camera**, más un botón **Full** para pantalla completa. En pantallas de menos de 640px el dock pasa a ser una barra horizontal abajo. Con una sesión Pomodoro activa, el botón Focus muestra el tiempo restante (`mm:ss`) y un punto rojo (focus) o verde (rest). La app abre en Home, o en Focus si había una sesión activa.
-*   **CSS Grid Avanzado por modo:** En pantallas ultrawide (≥1400px) los módulos se distribuyen en una cuadrícula de 20 columnas × 2 filas:
-    *   **Home:** Reloj (8 columnas) y Calendario (12), ambos a doble alto.
-    *   **System:** Reloj, CPU y GPU arriba (10/5/5), y RAM, Almacenamiento, Energía y Red abajo (5 cada uno).
-    *   **Tasks / Focus / Camera:** Tareas, Pomodoro o Cámara (14 columnas) y Reloj (6), ambos a doble alto.
+<p align="center">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white">
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
+</p>
 
-    Entre 640 y 1399px la cuadrícula tiene 2 columnas, y por debajo de 640px, 1. La referencia de diseño vigente es `resources/liquid_glass_calendar.html`.
-*   **Reloj con clima integrado:** El reloj aparece en todos los modos con el clima actual (ícono, °C, descripción y ubicación). En Home suma humedad, viento, lluvia y sensación térmica. En System incluye abajo el selector de intervalo de refresco ("Refresh:") y el aviso "Disconnected" si LibreHardwareMonitor no responde.
-*   **Google Calendar:** Card en Home con vista **Day** (franjas de 00:00 a 23:00, eventos de todo el día arriba, superposiciones lado a lado y línea de hora actual) y **Week** (lunes a domingo, hoy resaltado). Muestra los eventos de los calendarios visibles de tu cuenta de Google, solo desde la PC (`localhost`). Ver [Google (Calendar + Tasks)](#-google-calendar--tasks).
-*   **Google Tasks:** Modo **Tasks** con tus listas "Debo 🔴", "Debería 🟡" y "Podría 🟢" de Google Tasks como 3 columnas: crear, editar (título, notas, fecha), completar, borrar, subtareas y mover arrastrando entre listas o dentro de una. Cada cambio espera la respuesta de Google. Solo desde la PC (`localhost`). Ver [Google (Calendar + Tasks)](#-google-calendar--tasks).
-*   **Gráficos SVG Nativos:** Velocímetros (Gauges) y gráficos de anillo (Donut charts) construidos puramente con SVG para máxima resolución y rendimiento sin librerías pesadas.
-*   **Iconografía Minimalista:** Integración con [Phosphor Icons](https://phosphoricons.com/) para una apariencia limpia y profesional.
-*   **Animaciones Fluidas:** Barras de progreso dinámicas y animaciones de rotación infinita para los ventiladores del sistema.
+Pensado para una pantalla secundaria siempre encendida (ideal ultrawide, desde 1400px de ancho), funciona también en pantallas pequeñas y desde el móvil en la red local. Todo es opcional: la app arranca sin ninguna integración configurada.
 
-## 🚀 Tecnologías Utilizadas
+## Índice
 
-*   [React](https://reactjs.org/) - Librería principal para la interfaz de usuario.
-*   [Vite](https://vitejs.dev/) - Entorno de desarrollo ultrarrápido y empaquetador (bundler).
-*   CSS3 (Variables, Grid, Flexbox, Animations).
+- [Modos](#-modos)
+- [Arquitectura](#-arquitectura)
+- [Requisitos](#-requisitos)
+- [Inicio rápido](#-inicio-rápido)
+- [Integraciones](#-integraciones)
+- [Uso diario con `monitor.bat`](#-uso-diario-con-monitorbat)
+- [Atajos de teclado](#-atajos-de-teclado)
+- [Seguridad y privacidad](#-seguridad-y-privacidad)
+- [Estructura del repo](#-estructura-del-repo)
+- [Desarrollo con specs](#-desarrollo-con-specs)
+- [Licencia](#-licencia)
 
-## 🛠️ Instalación y Uso
+## 🧭 Modos
 
-Sigue estos pasos para clonar y ejecutar el proyecto en tu entorno local:
+Un dock lateral (abajo en pantallas de menos de 640px) cambia entre modos; el reloj con el clima acompaña a todos. Haz clic en cada uno para ver la captura.
 
-1. **Clonar el repositorio:**
+<details>
+<summary><b>🏠 Home</b> — reloj grande y Google Calendar</summary>
+
+<br>
+<img src="docs/images/home.png" alt="Modo Home" width="100%">
+
+Reloj con clima completo (humedad, viento, lluvia, sensación térmica) y tu Google Calendar en vista **Day** o **Week**: eventos de todo el día, solapados lado a lado, línea de hora actual y un popover con los detalles (ubicación, Meet, descripción). Navega días o semanas con `‹ Today ›`.
+</details>
+
+<details>
+<summary><b>✅ Tasks</b> — Google Tasks en tres columnas</summary>
+
+<br>
+<img src="docs/images/tasks.png" alt="Modo Tasks" width="100%">
+
+Tus listas **"Debo 🔴"**, **"Debería 🟡"** y **"Podría 🟢"** como columnas, agrupadas en Today / Tomorrow / Later. Crea, edita (título, notas, fecha, subtareas), completa, borra y arrastra tareas entre listas. Cada cambio espera la respuesta de Google.
+</details>
+
+<details>
+<summary><b>📝 Notes</b> — notas de Notion en mosaico</summary>
+
+<br>
+<img src="docs/images/notes.png" alt="Modo Notes" width="100%">
+
+Notas de una base de datos de Notion en un mosaico al estilo Google Keep: fijadas, etiquetas con colores, búsqueda, archivadas y orden manual arrastrando. El editor tiene formato (negrita, títulos, listas, checklists) que se guarda como Markdown al cerrar el panel.
+</details>
+
+<details>
+<summary><b>📊 System</b> — sensores del PC</summary>
+
+<br>
+<img src="docs/images/system.png" alt="Modo System" width="100%">
+
+CPU y GPU con velocímetros, RAM en anillo, almacenamiento, potencia, ventiladores y red, leídos de LibreHardwareMonitor. Gráficos SVG hechos a mano, sin librerías. El reloj incluye el selector de frecuencia de refresco y el aviso "Disconnected".
+</details>
+
+<details>
+<summary><b>🍅 Focus</b> — temporizador Pomodoro</summary>
+
+<br>
+<img src="docs/images/focus.png" alt="Modo Focus" width="100%">
+
+Pomodoro con focus, descanso y repeticiones configurables, sonidos y notificaciones de escritorio. Sigue corriendo en otras vistas (el dock muestra el tiempo restante) y sobrevive a recargar o cerrar el navegador.
+</details>
+
+<details>
+<summary><b>📹 Camera</b> — cámara de seguridad en vivo</summary>
+
+<br>
+<img src="docs/images/camera.png" alt="Modo Camera" width="100%">
+
+Video en vivo de una cámara EZVIZ por WebRTC (vía go2rtc), con audio, control PTZ por ONVIF (mantener para girar, Auto Center) y zoom digital de 1x a 4x. Se controla también con el teclado.
+</details>
+
+<details>
+<summary><b>⌨️ Keys</b> — leyenda de atajos</summary>
+
+<br>
+<img src="docs/images/keys.png" alt="Vista Keys" width="100%">
+
+Una vista oculta que solo se abre con `Alt+K` y lista todos los atajos de teclado agrupados. `Alt+K` otra vez vuelve a donde estabas.
+</details>
+
+<details>
+<summary><b>🚀 App dock</b> — lanzador de programas</summary>
+
+<br>
+<img src="docs/images/app-dock.png" alt="App dock" width="100%">
+
+Una barra de programas de tu PC que se abren con un clic, con carpetas, el ícono propio de cada programa y un punto debajo de los que ya están abiertos. En Home ocupa la fila inferior; en los demás modos aparece al acercar el mouse al borde de abajo. Solo desde 1400px de ancho.
+</details>
+
+## 🧱 Arquitectura
+
+No hay un backend aparte: los plugins de Vite (`server/`) corren dentro de `vite dev` o `vite preview` y guardan los secretos en Node. El navegador nunca ve tokens ni contraseñas.
+
+```mermaid
+flowchart LR
+  subgraph PC["PC con Windows"]
+    B["Navegador<br/>Chrome / Edge"]
+    subgraph V["vite preview :4173 / vite dev :5173"]
+      APP["App React"]
+      CAL["calendarPlugin<br/>/api/calendar/* y /api/tasks/*<br/>🔒 solo localhost"]
+      NOTES["notesPlugin<br/>/api/notes/*<br/>🔒 solo localhost"]
+      LAUNCH["launcherPlugin<br/>/api/apps/launch y /running 🔒 solo localhost<br/>/api/apps/list y /icon: LAN"]
+      PTZ["ptzPlugin<br/>/api/ptz/*<br/>LAN, solo same-origin"]
+      PROXY["proxy /go2rtc/api/webrtc"]
+    end
+    LHM["LibreHardwareMonitor<br/>:8085/data.json"]
+    G2R["go2rtc<br/>API 127.0.0.1:1984<br/>WebRTC :8555"]
+    PROGS["Programas de Windows"]
+  end
+  CAM["Cámara EZVIZ<br/>RTSP :554 · ONVIF :80"]
+  GAPI["Google Calendar API<br/>Google Tasks API"]
+  NAPI["Notion API"]
+  OM["Open-Meteo"]
+
+  B --> APP
+  B -- "sensores" --> LHM
+  B -- "clima" --> OM
+  B --> CAL
+  B --> NOTES
+  B --> LAUNCH
+  B --> PTZ
+  B -- "SDP" --> PROXY
+  CAL --> GAPI
+  NOTES --> NAPI
+  LAUNCH --> PROGS
+  PTZ -- "SOAP" --> CAM
+  PROXY --> G2R
+  G2R -- "RTSP" --> CAM
+  G2R -. "video WebRTC" .-> B
+```
+
+🔒 **Solo localhost** = responde únicamente a un navegador abierto en la misma PC con `http://localhost` (la excepción es `/api/calendar/status`). Desde otro dispositivo de la red esas cards muestran "only available on the PC".
+
+## 📋 Requisitos
+
+- **Windows 10 u 11** (el lanzador, los íconos de programas y `monitor.bat` dependen de Windows).
+- **Node.js `^20.19.0 || >=22.12.0`** (lo que pide Vite 8).
+- **Google Chrome o Microsoft Edge.**
+- **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)** con su web server activo, para la vista System (opcional para todo lo demás).
+
+## ⚡ Inicio rápido
+
+1. **Clona el repositorio:**
+
    ```bash
-   git clone https://github.com/tu-usuario/liquid-glass-dashboard.git
-   cd liquid-glass-dashboard
+   git clone https://github.com/AgentePlatanito/monitor-pc-app.git
+   cd monitor-pc-app
    ```
 
-2. **Instalar las dependencias:**
-   Puedes usar `npm`, `yarn` o `pnpm`.
+2. **Instala las dependencias** (`--include=dev` evita que se salten las de desarrollo si tu shell tiene `NODE_ENV=production`):
+
    ```bash
-   npm install
+   npm install --include=dev
    ```
 
-3. **Ejecutar el servidor de desarrollo:**
+3. **Crea tu `.env`** a partir del ejemplo:
+
+   ```bash
+   copy .env.example .env
+   ```
+
+4. **Arranca el servidor de desarrollo:**
+
    ```bash
    npm run dev
    ```
 
-4. **Abrir en el navegador:**
-   El terminal te mostrará una URL local (generalmente `http://localhost:5173`). Abre esa URL en tu navegador.
+5. **Abre [`http://localhost:5173`](http://localhost:5173)** en el navegador.
 
-## 📦 Scripts Disponibles
+Eso es todo. **Todo lo demás es opcional:** la app funciona sin ninguna integración, y cada card sin configurar lo indica. Configura solo lo que vayas a usar con la tabla de abajo.
 
-En el directorio del proyecto, puedes ejecutar:
+## 🔌 Integraciones
 
-*   `npm run dev`: Inicia el servidor de desarrollo de Vite.
-*   `npm run build`: Construye la aplicación para producción en la carpeta `dist`.
-*   `npm run preview`: Previsualiza la construcción de producción localmente.
-*   `npm run lint`: Ejecuta ESLint para buscar problemas en el código.
-*   `npm run camera`: Arranca go2rtc para la cámara de seguridad (ver más abajo).
+| Integración | Qué habilita | Qué necesitas | ¿Opcional? | Guía |
+| --- | --- | --- | --- | --- |
+| Sensores | Modo System | LibreHardwareMonitor con web server | Sí | [sensores.md](docs/setup/sensores.md) |
+| Clima | Clima en el reloj | Coordenadas de tu ciudad (Open-Meteo, sin API key) | Sí | [clima.md](docs/setup/clima.md) |
+| Google | Calendar en Home y modo Tasks | Proyecto de Google Cloud con cliente OAuth | Sí | [google.md](docs/setup/google.md) |
+| Notion | Modo Notes | Integración interna de Notion y una base de datos | Sí | [notion.md](docs/setup/notion.md) |
+| Cámara | Modo Camera | Cámara EZVIZ con RTSP y ONVIF, go2rtc y ffmpeg | Sí | [camara.md](docs/setup/camara.md) |
+| App dock | Lanzador de programas | `launcher.config.json` | Sí | [app-dock.md](docs/setup/app-dock.md) |
+| `monitor.bat` | Arranque en segundo plano y pantalla completa | Opcional: `MONITOR_LHM_EXE`, `MONITOR_BROWSER_SCREEN` | Sí | [monitor-bat.md](docs/setup/monitor-bat.md) |
 
-## 📹 Security camera (go2rtc)
+<details>
+<summary><b>📊 Sensores (LibreHardwareMonitor)</b></summary>
 
-La vista de cámara reproduce en vivo una cámara EZVIZ por WebRTC. El navegador no habla RTSP, así que [go2rtc](https://github.com/AlexxIT/go2rtc) corre en la **misma PC** que la app y LibreHardwareMonitor, y convierte el RTSP de la cámara a WebRTC sin transcodificar el video.
+- [ ] Descargar LibreHardwareMonitor y abrirlo como administrador
+- [ ] Activar **Options → Remote Web Server → Run** (puerto 8085)
+- [ ] Poner `VITE_SENSOR_API_URL` en `.env`
+- [ ] Copiar el `HardwareId` de tu tarjeta de red a `VITE_NETWORK_NIC_ID` (con `%7B` / `%7D`)
+- [ ] Si tu hardware es distinto, ajustar los `SensorId` de `src/services/sensorApi.ts`
 
-### 1. Binarios en `bin/`
+Guía completa: [docs/setup/sensores.md](docs/setup/sensores.md)
+</details>
 
-La carpeta `bin/` está en `.gitignore`: los binarios se descargan a mano.
+<details>
+<summary><b>🌤️ Clima (Open-Meteo)</b></summary>
 
-*   **go2rtc:** descarga `go2rtc_win64.zip` (Windows amd64) desde las [releases de go2rtc](https://github.com/AlexxIT/go2rtc/releases) y copia `go2rtc.exe` a `bin/go2rtc.exe`.
-*   **ffmpeg** (opcional, para el audio): descarga un build de Windows (por ejemplo, de [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)) y copia `ffmpeg.exe` a `bin/ffmpeg.exe`. Sin ffmpeg el video funciona igual, pero sin sonido y sin botón de mute.
+- [ ] Buscar las coordenadas de tu ciudad
+- [ ] Poner `VITE_WEATHER_LAT`, `VITE_WEATHER_LON` y `VITE_WEATHER_LOCATION_NAME` en `.env`
 
-### 2. Variables en `.env`
+Guía completa: [docs/setup/clima.md](docs/setup/clima.md)
+</details>
 
-Completa en `.env` (a partir de `.env.example`) las 2 variables de la cámara. Son solo del lado servidor: no llevan prefijo `VITE_` y nunca llegan al bundle.
+<details>
+<summary><b>📅 Google Calendar y Tasks</b></summary>
 
-```env
-CAMERA_IP=192.168.x.x
-CAMERA_VERIFICATION_CODE=ABCDEF
-```
+- [ ] Crear un proyecto en Google Cloud y habilitar Calendar API y Tasks API
+- [ ] Configurar la pantalla de consentimiento (External, In production) con los scopes `calendar.readonly` y `tasks`
+- [ ] Crear un cliente OAuth "Web application" con los redirect URIs de `localhost:5173` y `localhost:4173`
+- [ ] Poner `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAIL` y `CALENDAR_TOKEN_SECRET` en `.env`
+- [ ] Crear en Google Tasks las listas "Debo 🔴", "Debería 🟡" y "Podría 🟢"
+- [ ] Iniciar sesión desde `http://localhost`
 
-`CAMERA_VERIFICATION_CODE` es el código de verificación de 6 letras de la etiqueta de la cámara (también es la contraseña RTSP del usuario `admin`).
+Guía completa: [docs/setup/google.md](docs/setup/google.md)
+</details>
 
-`VITE_CAMERA_NAME` (opcional) es el nombre que muestra el OSD del visor.
+<details>
+<summary><b>📝 Notion</b></summary>
 
-`go2rtc.yaml` se commitea sin credenciales: usa `${CAMERA_IP}` y `${CAMERA_VERIFICATION_CODE}`, que go2rtc toma del entorno.
+- [ ] Crear una integración interna y copiar su token
+- [ ] Crear una base de datos con `Title`, `Content`, `Label`, `Fixed` y `Archived`
+- [ ] Compartir la base con la integración (**Connections**)
+- [ ] Poner `NOTION_TOKEN` y `NOTION_DATABASE_ID` en `.env`
 
-### 3. Arrancar y verificar
+Guía completa: [docs/setup/notion.md](docs/setup/notion.md)
+</details>
 
-```bash
-npm run camera
-```
+<details>
+<summary><b>📹 Cámara (go2rtc + ONVIF)</b></summary>
 
-El script valida `.env` y los binarios, y lanza go2rtc. Para verificar, abre `http://localhost:1984` **desde la misma PC** (la API de go2rtc solo escucha en `127.0.0.1`): el stream `ezviz` debe aparecer en la lista y reproducirse.
+- [ ] Descargar `go2rtc.exe` (y opcionalmente `ffmpeg.exe`) en `bin/`
+- [ ] En la app EZVIZ: activar RTSP y ONVIF, desactivar el cifrado de imagen, usar H.264
+- [ ] Poner `CAMERA_IP`, `CAMERA_VERIFICATION_CODE` (y `CAMERA_ONVIF_PORT`, `VITE_CAMERA_NAME`) en `.env`
+- [ ] Ejecutar `npm run camera` y comprobar `http://localhost:1984`
+- [ ] Para verla desde la LAN: abrir el puerto 8555 en el firewall (perfil privado)
 
-`scripts/start-all.bat` arranca go2rtc oculto junto con el dashboard, y `scripts/stop-all.bat` lo detiene (puerto 1984).
+Guía completa: [docs/setup/camara.md](docs/setup/camara.md)
+</details>
 
-La app llega a go2rtc a través del proxy de Vite (`/go2rtc/api/webrtc`), que existe en `npm run dev` y en `npm run serve`. Si `dist/` se sirve con otro servidor estático, la cámara queda siempre en `offline`.
+<details>
+<summary><b>🚀 App dock</b></summary>
 
-### Requisitos de la cámara
+- [ ] Copiar `launcher.config.example.json` a `launcher.config.json`
+- [ ] Añadir tus programas (`id`, `name`, `target`) y, si quieres, carpetas
+- [ ] Añadir `process` a las entradas con URL, protocolo o comando del `PATH` para ver el punto de abierto
 
-*   **RTSP habilitado** (en la app EZVIZ: Configuración → LAN Live View / RTSP).
-*   **Cifrado de imagen desactivado** ("Image Encryption" / "Video Encryption"). Con el cifrado activo, el RTSP no entrega video.
-*   **Códec H.264.** WebRTC no decodifica H.265 en la mayoría de los navegadores.
+Guía completa: [docs/setup/app-dock.md](docs/setup/app-dock.md)
+</details>
 
-### Firewall de Windows
+<details>
+<summary><b>⚙️ <code>monitor.bat</code></b></summary>
 
-Para que otros dispositivos de la LAN reciban el video, abre el puerto WebRTC **8555 (TCP y UDP), solo en el perfil privado**. Desde PowerShell como administrador:
+- [ ] Poner `MONITOR_LHM_EXE` en `.env` para que arranque LibreHardwareMonitor (un solo aviso UAC)
+- [ ] Poner `MONITOR_BROWSER_SCREEN` si quieres el dashboard en otra pantalla
+- [ ] Ejecutar `scripts\monitor.bat start`
 
-```powershell
-New-NetFirewallRule -DisplayName "go2rtc WebRTC (TCP)" -Direction Inbound -Protocol TCP -LocalPort 8555 -Action Allow -Profile Private
-New-NetFirewallRule -DisplayName "go2rtc WebRTC (UDP)" -Direction Inbound -Protocol UDP -LocalPort 8555 -Action Allow -Profile Private
-```
+Guía completa: [docs/setup/monitor-bat.md](docs/setup/monitor-bat.md)
+</details>
 
-El puerto 1984 **no** necesita regla: solo escucha en loopback. El restream RTSP de go2rtc (8554) también escucha solo en loopback (lo usa ffmpeg para el audio).
+## 🔁 Uso diario con `monitor.bat`
 
-### PTZ (ONVIF)
+`scripts\monitor.bat` levanta todo en segundo plano (LibreHardwareMonitor, go2rtc y `vite preview` en el puerto 4173), compila solo si hubo cambios, y abre el dashboard a pantalla completa en una ventana propia de Chrome o Edge.
 
-El d-pad del visor mueve la cámara por ONVIF: se mantiene presionada una flecha para girar y se suelta para detener. Los botones solo se habilitan con el stream en LIVE.
-
-**Auto Center.** El botón central del d-pad (o `H`) lleva la cámara al preset **`default`** de la app de EZVIZ y deja el zoom digital en 1x. El preset se crea y se actualiza solo desde la app; el dashboard no guarda ni modifica posiciones. Como la app guarda el nombre en la nube de EZVIZ, por ONVIF la cámara expone ese preset **sin nombre, con el token `1`**, así que el dashboard hace `GotoPreset` al token `1` (`PTZ_CENTER_PRESET_TOKEN` en `server/ptzPlugin.ts`). Si cambias la posición del `default` en la app, Auto Center usa la nueva sin reiniciar nada. Si el token `1` no existe, aparece el error de la cámara en el visor ("PTZ error: …").
-
-**Zoom digital.** El grupo "Zoom" del sidebar (y las teclas `+`/`-`) amplía el video de 1x a 4x en pasos de 0.5x, siempre hacia el centro de la imagen. Es un recorte del video en el navegador: **no mueve la cámara ni envía nada por ONVIF**. Con zoom mayor a 1x el nivel se muestra arriba a la derecha del visor. No se guarda: vuelve a 1x al salir de la vista o si el stream deja de estar en LIVE.
-
-El control lo hace un middleware de Vite (`server/ptzPlugin.ts`) que habla SOAP con la cámara desde Node, así que existe en `npm run dev` y en `npm run serve`, igual que el proxy de go2rtc. Usa el usuario `admin` y `CAMERA_VERIFICATION_CODE` como contraseña; no hace falta otra credencial.
-
-1.  **Activar ONVIF** en la app EZVIZ (Configuración → LAN Live View / ONVIF). Algunos modelos piden definir ahí la contraseña ONVIF: usa el mismo código de verificación.
-2.  **Verificar con [ONVIF Device Manager](https://sourceforge.net/projects/onvifdm/)** desde la PC: la cámara debe aparecer, aceptar `admin` + código de verificación y responder al control PTZ. Ahí también se ve el puerto ONVIF de la cámara.
-3.  **Configurar el puerto** en `.env` si no es el 80 (también es solo del lado servidor):
-
-    ```env
-    CAMERA_ONVIF_PORT=80
-    ```
-
-Si falta `CAMERA_IP` o `CAMERA_VERIFICATION_CODE`, las rutas `/api/ptz/*` responden 503 y Vite arranca igual. Los errores (puerto incorrecto, autenticación, Home position no soportada) se muestran unos segundos abajo a la derecha del visor como `PTZ error: …` y se loguean en la terminal de Vite con el prefijo `[ptz]`. Como red de seguridad, si la cámara deja de recibir comandos de movimiento durante 3 s (pestaña cerrada, red caída), el servidor la detiene solo.
-
-**Atajos de teclado** (con la vista de cámara abierta y en LIVE):
-
-| Tecla | Acción |
+| Comando | Qué hace |
 | --- | --- |
-| `←` `→` `↑` `↓` (mantener) | Mover la cámara en esa dirección; al soltar se detiene |
-| `H` | Ir al preset `default` (y volver el zoom a 1x) |
-| `+` / `=` / `+` del teclado numérico | Zoom digital: acercar |
-| `-` / `-` del teclado numérico | Zoom digital: alejar |
+| `scripts\monitor.bat start` | Arranca todo y abre el dashboard |
+| `scripts\monitor.bat stop` | Cierra el dashboard, la preview, go2rtc y LibreHardwareMonitor |
+| `scripts\monitor.bat restart` | Reinicia (sin cerrar LHM) y reabre con el bundle nuevo |
+| `scripts\monitor.bat status` | Muestra qué está corriendo y si el build está al día |
+| `scripts\monitor.bat build` | Fuerza un build y reinicia |
 
-Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el zoom del navegador).
+Sin argumento muestra un menú. Detalles en [docs/setup/monitor-bat.md](docs/setup/monitor-bat.md).
 
-> ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede mover la cámara, igual que puede ver el video. No expongas el puerto de Vite fuera de la red local.
+Otros scripts: `npm run build` (tipos + build), `npm run lint`, `npm run preview` / `npm run serve` y `npm run camera`.
 
-## 📅 Google (Calendar + Tasks)
+## 🎹 Atajos de teclado
 
-La card de calendario de Home lee los eventos de la semana de los calendarios **visibles** en tu Google Calendar (incluidos los suscritos). El modo **Tasks** lee y escribe tus listas de Google Tasks. Las dos usan el mismo login: el servidor de Vite (`server/calendarPlugin.ts`) guarda el acceso; el navegador nunca ve las credenciales.
+Todos para la mano izquierda. `Alt+K` abre la vista **Keys** con la lista completa.
 
-**Solo funciona en la PC.** El login, los eventos y las tareas solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). Desde otro dispositivo de la LAN, o desde `http://127.0.0.1`, las cards muestran *"Google Calendar is only available on the PC"* / *"Google Tasks is only available on the PC"*.
+| Atajo | Acción |
+| --- | --- |
+| `Alt+1` / `Alt+2` | Vista anterior / siguiente |
+| `Alt+K` | Mostrar u ocultar la leyenda de atajos (vista Keys) |
+| `Alt+S` | Iniciar o pausar el Pomodoro |
+| `Alt+F` / `F11` | Pantalla completa |
+| `Esc` | Cerrar el panel o popover abierto |
+| `Alt+A` | Nueva nota |
+| `Ctrl+S` | Guardar y cerrar la nota, o guardar / crear la tarea |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Negrita / cursiva / subrayado en el editor de notas |
+| `Tab` / `Shift+Tab` | Nivel de lista en el editor de notas |
+| `↑` `↓` `←` `→` · `H` · `+` `-` | Cámara en vivo: mover · centrar · zoom |
 
-### 1. Google Cloud
+Con un panel abierto, los atajos de navegación no hacen nada para no perder el borrador.
 
-1. Crea un proyecto en [Google Cloud Console](https://console.cloud.google.com/) y habilita la **Google Calendar API** y la **Google Tasks API**.
-2. Configura la pantalla de consentimiento como **External**, agrega los scopes `.../auth/calendar.readonly` y `.../auth/tasks`, y publícala en **In production**. Con "Testing", Google vence el acceso a los 7 días. Para uso personal no hace falta verificarla: al iniciar sesión aparece el aviso "Google hasn't verified this app", que puedes saltar.
-3. Crea un cliente OAuth de tipo **Web application** con estos redirect URIs:
-   - `http://localhost:5173/api/calendar/auth/callback`
-   - `http://localhost:4173/api/calendar/auth/callback`
+## 🔐 Seguridad y privacidad
 
-### 2. Variables en `.env`
+- **Rutas solo localhost:** Calendar, Tasks, Notes, el lanzamiento de programas y su estado solo responden a un navegador abierto en la misma PC con `http://localhost`.
+- **POST same-origin:** toda acción con efectos (sign out, tareas, notas, lanzar un programa, mover la cámara) exige que la petición venga del propio dashboard. Otra web abierta en tu navegador no puede usarlas.
+- **Sin control de acceso a la cámara en la LAN:** cualquier dispositivo de tu red que abra el dashboard puede ver el video y mover la cámara.
+- **No expongas el puerto fuera de tu red:** `vite dev` y `vite preview` escuchan en la LAN (`host: true`). No los publiques en Internet ni abras los puertos 4173, 5173 u 8555 en el router.
+- **Secretos solo en el servidor:** las variables sin `VITE_` nunca entran en el bundle del navegador.
+- **Archivos locales con secretos** (todos en `.gitignore`, nunca los subas):
+  - `.env`: tokens de Google y Notion, código de la cámara.
+  - `.calendar-token`: acceso a tu cuenta de Google, cifrado con `CALENDAR_TOKEN_SECRET`.
+  - `launcher.config.json`: rutas de programas de tu PC.
 
-```env
-GOOGLE_WEB_CLIENT_ID=...
-GOOGLE_WEB_CLIENT_SECRET=...
-GOOGLE_ALLOWED_EMAIL=tu-cuenta@gmail.com
-CALENDAR_TOKEN_SECRET=...
+## 📁 Estructura del repo
+
+```text
+.claude/skills/   skills /spec y /spec-impl para Claude Code
+docs/
+  architecture/   guías técnicas por área (las lee el agente bajo demanda)
+  setup/          guías de configuración de cada integración
+  images/         capturas del README
+public/           sonidos del Pomodoro e íconos del App dock
+resources/        mockups HTML de diseño y un data.json de ejemplo de LHM
+scripts/          monitor.bat / monitor.ps1 y el lanzador de go2rtc
+server/           plugins de Vite: Google, Notion, launcher, PTZ ONVIF
+specs/            especificaciones numeradas del desarrollo
+src/              app React: componentes, hooks, servicios, tipos
+CLAUDE.md         guía para Claude Code (núcleo)
+go2rtc.yaml       config de go2rtc, sin credenciales
+launcher.config.example.json   ejemplo del App dock
 ```
 
-`CALENDAR_TOKEN_SECRET` debe tener al menos 32 caracteres. Genera uno con:
+## 🧪 Desarrollo con specs
+
+El proyecto se construyó con un método **spec-driven**: cada cambio empieza como una especificación numerada en [`specs/`](specs/) (objetivo, alcance, plan, criterios de aceptación), se aprueba y luego se implementa paso a paso en su propia rama. El índice y los estados están en [`specs/README.md`](specs/README.md).
+
+- `/spec` (en Claude Code) redacta o retoma un spec a partir de una idea.
+- `/spec-impl NN` implementa un spec aprobado, paso a paso, en la rama `spec-NN-slug`.
+- Los dos skills viven en [`.claude/skills/`](.claude/skills/) y vienen de [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (`skills-lock.json`).
+- [`CLAUDE.md`](CLAUDE.md) es la guía del agente: un núcleo corto que enlaza las guías de [`docs/architecture/`](docs/architecture/).
+
+Antes de abrir un PR:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+npm run build   # chequeo de tipos + build
+npm run lint    # ESLint
 ```
 
-Si falta alguna, la card del calendario muestra "Google Calendar is not configured", la de Tasks "Google is not configured", y el resto de la app funciona igual. Tasks no necesita variables nuevas.
+No hay tests automatizados.
 
-### 3. Uso
+## 📄 Licencia
 
-- En la PC, abre `http://localhost:4173` y pulsa **Sign in with Google** con la cuenta de `GOOGLE_ALLOWED_EMAIL`. Otra cuenta se rechaza.
-- El acceso queda guardado en `.calendar-token`, en la raíz del proyecto (cifrado con `CALENDAR_TOKEN_SECRET` e ignorado por git). **Sobrevive reinicios:** después de `stop-all.bat` + `start-all.bat` no hay que volver a iniciar sesión.
-- Para desconectar: botón **Sign out** en la card, o borrar `.calendar-token`. Si cambias `CALENDAR_TOKEN_SECRET` o revocas el acceso desde tu cuenta de Google, la card vuelve a pedir login.
-- Los eventos se recargan al entrar a Home, cada hora y con el botón de refresco.
+Código bajo licencia [MIT](LICENSE) © 2026 Edwin Cajan.
 
-### 4. Google Tasks
+Recursos de terceros incluidos, con licencia propia:
 
-- En Google Tasks, las 3 listas se deben llamar **"Debo 🔴"**, **"Debería 🟡"** y **"Podría 🟢"** (sin importar mayúsculas, tildes, emojis ni espacios: "deberia" también vale). Una lista que no existe muestra *"List 'Podría 🟢' not found in Google Tasks"* en su columna; la app no la crea.
-- El permiso de Tasks es opcional en el login: si ya habías conectado el calendario antes de agregar Tasks, o destildas el permiso en la pantalla de Google, el calendario sigue funcionando y la card de Tasks muestra **Reconnect Google**. Pulsarlo e iniciar sesión **una vez** más da acceso a los dos, y al volver la app abre en Tasks.
-- **Sign out** (en cualquiera de las dos cards) desconecta el calendario y Tasks, porque comparten el token.
-- Las tareas se recargan al entrar a Tasks, cada 5 minutos, con el botón de refresco y después de cada cambio. No hay UI optimista: mientras Google responde, los controles quedan deshabilitados; si falla, aparece un aviso unos segundos.
-
-## 🎨 Estructura del Diseño (Módulos)
-
-El modo **System** muestra el reloj y estos módulos de sensores:
-
-1.  **CPU & GPU:** Ocupan la fila superior junto al reloj. Muestran el uso mediante un gráfico de velocímetro, acompañado de barras de progreso para temperatura y frecuencia/VRAM.
-2.  **RAM:** Muestra el consumo de memoria mediante un gráfico de anillo centralizado.
-3.  **Storage & Net:** Visualización tipográfica minimalista para la temperatura de almacenamiento y velocidad de red.
-4.  **Power & Cool:** Indicadores de consumo energético en Watts y un ventilador animado con las RPM del sistema.
-
-Los otros modos: **Home** (reloj grande + calendario), **Focus** (temporizador Pomodoro + reloj) y **Camera** (cámara en vivo con PTZ + reloj).
+- Los sonidos de `public/sounds/` vienen de un proyecto anterior del autor (`pomodoro-timer-app`); su origen y licencia originales no están documentados.
+- Los logos de `public/app-icons/` (ChatGPT, Claude) son marcas de sus dueños; ver [public/app-icons/README.md](public/app-icons/README.md).
+- Los íconos son de [Phosphor Icons](https://phosphoricons.com/) (MIT).

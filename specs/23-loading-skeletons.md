@@ -1,6 +1,6 @@
 # 23 — Skeletons de carga en Calendar, Tasks, Notes y Camera
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 08, SPEC 14, SPEC 15, SPEC 17
 **Fecha:** 2026-11-15
 

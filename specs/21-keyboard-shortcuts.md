@@ -1,6 +1,6 @@
 # 21 — Atajos de teclado en toda la app y vista de leyenda
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 06, SPEC 10, SPEC 12, SPEC 17, SPEC 20
 **Fecha:** 2026-11-06
 
