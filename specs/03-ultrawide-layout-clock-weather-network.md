@@ -1,6 +1,6 @@
 # 03 — Layout ultrawide 1920×720 con Reloj, Clima y Red
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 01, SPEC 02
 **Fecha:** 2026-10-06
 
@@ -127,10 +127,10 @@ Mapeo de código WMO a presentación en `src/constants/weatherCodes.ts`. Una fun
 Nuevas variables de entorno, agregadas a `.env.example` (versionado), a `.env` (no versionado) y a `ImportMetaEnv` en `src/vite-env.d.ts`:
 
 ```
-VITE_NETWORK_NIC_ID=/nic/%7B67FF63AB-4AB4-464A-BABB-F5E98067CD88%7D
+VITE_NETWORK_NIC_ID=/nic/%7BTU-GUID-DE-RED%7D
 VITE_WEATHER_LAT=-11.94
 VITE_WEATHER_LON=-77.06
-VITE_WEATHER_LOCATION_NAME=Comas, Lima
+VITE_WEATHER_LOCATION_NAME=Mi ciudad
 ```
 
 `VITE_NETWORK_NIC_ID` es el `HardwareId` literal tal como aparece en `data.json`, con `%7B`/`%7D` incluidos, sin decodificar.

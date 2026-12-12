@@ -1,14 +1,25 @@
-# App dock icons
+# Íconos del App dock
 
-Own logos for the app dock (spec 18). Entries whose `target` is an absolute path (`C:\…\App.exe`, a `.lnk`) need nothing: with no `icon` / `image` the dock shows the program's own Windows icon (`server/appIconExtractor.ts`, cached in `.app-icon-cache/`). Use an image here for targets with no file to read an icon from: URLs and protocols (`ms-teams:`, `com.epicgames.launcher://…`) and `PATH` commands (`wt`).
+Logos propios para el App dock (spec 18). Las entradas cuyo `target` es una ruta absoluta (`C:\…\App.exe`, un `.lnk`) no necesitan nada: sin `icon` / `image`, el dock muestra el ícono propio de Windows del programa (`server/appIconExtractor.ts`, cacheado en `.app-icon-cache/`). Usa una imagen de esta carpeta para los `target` que no tienen un archivo del que leer un ícono: URLs y protocolos (`ms-teams:`, `com.epicgames.launcher://…`) y comandos del `PATH` (`wt`).
 
-1. Drop the file here: **PNG, SVG or WebP**. A square image of at least 128×128 px looks best. It is shown at the icon size (2.2rem) with `object-fit: contain`.
-2. Point the entry at it in `launcher.config.json` with `image` (the file name only, no folders):
+1. Copia el archivo aquí: **PNG, SVG o WebP**. Lo mejor es una imagen cuadrada de al menos 128×128 px. Se muestra al tamaño del ícono (2.2rem) con `object-fit: contain`.
+2. Apunta la entrada a él en `launcher.config.json` con `image` (solo el nombre del archivo, sin carpetas):
 
    ```json
    { "id": "notion", "name": "Notion", "target": "notion:", "image": "notion.png" }
    ```
 
-An entry has `icon` (a Phosphor name from `src/constants/appIcons.ts`), `image`, or neither (absolute `target` only), never both. `color` is ignored for images and Windows icons.
+Una entrada tiene `icon` (un nombre de Phosphor de `src/constants/appIcons.ts`), `image` o ninguno de los dos (solo con un `target` absoluto), nunca ambos. `color` se ignora en imágenes e íconos de Windows.
 
-With `npm run dev` a new file is served right away. `vite preview` (what `scripts\monitor.bat` runs) serves `dist/`, where `vite build` copies this folder: after adding an image run `scripts\monitor.bat build` (or `restart`), which rebuilds because `public/` changed. Changes to `launcher.config.json` itself never need a build: switch back to the dashboard's tab (or reload it) to see them.
+Con `npm run dev` un archivo nuevo se sirve al instante. `vite preview` (lo que ejecuta `scripts\monitor.bat`) sirve `dist/`, adonde `vite build` copia esta carpeta: después de añadir una imagen ejecuta `scripts\monitor.bat build` (o `restart`, que recompila porque cambió `public/`). Los cambios en el propio `launcher.config.json` nunca necesitan build: vuelve a la pestaña del dashboard (o recárgala) para verlos.
+
+Guía completa de la configuración: [docs/setup/app-dock.md](../../docs/setup/app-dock.md).
+
+## Archivos incluidos
+
+| Archivo | Origen | Licencia |
+| --- | --- | --- |
+| `chatgpt.png` | Logo de ChatGPT (OpenAI) | Desconocida: marca de terceros, revisar antes de publicar |
+| `claude.png` | Logo de Claude (Anthropic) | Desconocida: marca de terceros, revisar antes de publicar |
+
+Si no puedes confirmar que se pueden redistribuir, bórralos antes de hacer público el repo y usa `icon` o el ícono de Windows en su lugar.

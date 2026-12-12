@@ -1,6 +1,6 @@
 # 20 — Notes: editor con formato en el panel de la nota
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 17
 **Fecha:** 2026-11-06
 

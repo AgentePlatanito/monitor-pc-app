@@ -1,6 +1,6 @@
 # 22 — Atajos para la mano izquierda y vista Keys fuera del dock
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 21
 **Fecha:** 2026-11-11
 

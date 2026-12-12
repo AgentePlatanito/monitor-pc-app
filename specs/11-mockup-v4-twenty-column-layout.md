@@ -1,6 +1,6 @@
 # 11 — Mockup v4: grid de 20 columnas con reloj horizontal y fila inferior de cinco cards
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 03, SPEC 04, SPEC 05, SPEC 07
 **Fecha:** 2026-10-13
 

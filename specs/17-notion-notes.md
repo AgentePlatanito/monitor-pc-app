@@ -1,6 +1,6 @@
 # 17 — Sección Notes: notas de Notion al estilo Google Keep
 
-**Estado:** Aprobado
+**Estado:** Implementado
 **Depende de:** SPEC 12, SPEC 15
 **Fecha:** 2026-10-28
 

@@ -1,6 +1,6 @@
 # 16 — Formularios de tareas pulidos
 
-**Estado:** Aprobado
+**Estado:** Implementado
 **Depende de:** SPEC 15
 **Fecha:** 2026-10-28
 

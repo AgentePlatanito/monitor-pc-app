@@ -1,6 +1,6 @@
 # 12 — Dock lateral, vista Inicio con calendario y layouts por modo
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 03, SPEC 05, SPEC 06, SPEC 07, SPEC 11
 **Fecha:** 2026-10-14
 

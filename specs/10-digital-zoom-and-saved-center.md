@@ -1,6 +1,6 @@
 # 10 — Zoom digital y Auto Center al preset "default"
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 09
 **Fecha:** 2026-10-11
 

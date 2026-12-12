@@ -1,6 +1,6 @@
 # 18 — Dock de programas: lanzar aplicaciones del PC desde el dashboard
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 11, SPEC 12, SPEC 17
 **Fecha:** 2026-10-29
 

@@ -1,6 +1,6 @@
 # 14 — Calendario: navegación entre días y semanas, 24 colores de calendario y detalle de eventos
 
-**Estado:** Hecho
+**Estado:** Implementado
 **Depende de:** SPEC 12, SPEC 13
 **Fecha:** 2026-10-16
 

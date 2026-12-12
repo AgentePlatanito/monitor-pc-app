@@ -53,7 +53,7 @@ La auditoría del proyecto detectó cuatro puntos de pérdida de datos o fallos 
 
 **Fuera de alcance (para specs futuros):**
 
-- Animación `useAnimatedNumber`, escalas de barras de CPU/Power, total transferido en `NetworkCard` y caché al salir de `System` (van en el SPEC 25).
+- Animación `useAnimatedNumber`, escalas de barras de CPU/Power, total transferido en `NetworkCard` y caché al salir de `System` (van en un spec futuro).
 - UI optimista al marcar tareas como completadas en `TaskColumn`.
 - Confirmación al pulsar `Esc` o clic fuera del panel en `Tasks` cuando hay texto sin guardar (sigue descartando, salvo durante una operación en vuelo o clic en `SideDock`).
 - Foco atrapado (`Focus Trap`), `aria-modal` o velo oscuro detrás de los paneles.
@@ -148,7 +148,7 @@ Convenciones:
 
 ## Decisiones tomadas y descartadas
 
-- **Sí: dividir la Fase 1 en dos specs (SPEC 24 y SPEC 25).** Elección del usuario. Mantiene un alcance cohesivo y verificable por entrega, separando integridad de formularios/configuración del pulido visual de métricas de `System`.
+- **Sí: dividir la Fase 1 en dos specs (SPEC 24 y un spec futuro).** Elección del usuario. Mantiene un alcance cohesivo y verificable por entrega, separando integridad de formularios/configuración del pulido visual de métricas de `System`.
 - **Sí: bloquear clics de navegación en `SideDock` cuando hay un panel abierto.** Elección del usuario. Unifica el comportamiento del mouse con el que ya tienen `Alt+1`, `Alt+2`, `Alt+K` y `Alt+A`, eliminando el riesgo de desmontar `NoteEditPanel` mientras guarda.
 - **No: hacer que un clic en `SideDock` intente guardar y luego cambie de vista.** Añade estados intermedios de navegación diferida innecesarios cuando ya basta un clic fuera del panel o `Ctrl+S` / `Esc` antes de cambiar de modo.
 - **Sí: dejar activo el botón `Full` del dock aunque haya un panel abierto.** No desmonta vistas y mantiene simetría con `Alt+F` y `F11`.
@@ -168,7 +168,7 @@ Convenciones:
 
 ## Lo que **no** está en este spec
 
-- `useAnimatedNumber`, porcentajes dinámicos de CPU/Power, total transferido en `NetworkCard` y caché al salir de `System` (SPEC 25).
+- `useAnimatedNumber`, porcentajes dinámicos de CPU/Power, total transferido en `NetworkCard` y caché al salir de `System` (un spec futuro).
 - UI optimista al completar tareas en el tablero.
 - Diálogo de confirmación al descartar con `Esc` o clic fuera en Tasks.
 - `Focus Trap`, `aria-modal` y fondo oscurecido detrás de los paneles.

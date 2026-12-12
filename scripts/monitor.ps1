@@ -1,8 +1,11 @@
 # Inicia / detiene todo el Monitor PC: LibreHardwareMonitor (como admin),
 # el dashboard (vite preview, puerto 4173), go2rtc (camara, puerto 1984) y
-# Chrome con el dashboard a pantalla completa en la pantalla 3.
+# Chrome con el dashboard a pantalla completa.
 # Uso: monitor.bat [start|stop|restart|status|build]   (sin argumento: menu)
 # Solo compila cuando cambio algo del frontend desde el ultimo build.
+# Configuracion opcional en .env (ver docs/setup/monitor-bat.md):
+#   MONITOR_LHM_EXE         ruta a LibreHardwareMonitor.exe (sin ella no se lanza LHM)
+#   MONITOR_BROWSER_SCREEN  numero de pantalla (\\.\DISPLAYn); sin ella, la principal
 
 param(
     [ValidateSet('start', 'stop', 'restart', 'status', 'build', '')]
@@ -15,7 +18,40 @@ $Root = Split-Path -Parent $PSScriptRoot
 $ViteJs = Join-Path $Root 'node_modules\vite\bin\vite.js'
 $Dist = Join-Path $Root 'dist'
 $BuildStamp = Join-Path $Dist '.build-stamp'
-$LhmExe = 'D:\PROGRAMAS\LibreHardwareMonitor\LibreHardwareMonitor.exe'
+
+# Lee .env de la raiz: lineas CLAVE=valor, ignora comentarios y vacias, sin
+# expandir variables. Quita las comillas que envuelvan el valor completo.
+function Read-DotEnv([string]$Path) {
+    $values = @{}
+    if (-not (Test-Path $Path)) { return $values }
+    foreach ($line in Get-Content -Path $Path -Encoding UTF8) {
+        $trimmed = $line.Trim()
+        if ($trimmed -eq '' -or $trimmed.StartsWith('#')) { continue }
+        $eq = $trimmed.IndexOf('=')
+        if ($eq -lt 1) { continue }
+        $key = $trimmed.Substring(0, $eq).Trim()
+        $value = $trimmed.Substring($eq + 1).Trim()
+        if ($value.Length -ge 2 -and ($value[0] -eq '"' -or $value[0] -eq "'") -and $value[-1] -eq $value[0]) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        $values[$key] = $value
+    }
+    $values
+}
+
+$DotEnv = Read-DotEnv (Join-Path $Root '.env')
+
+# LibreHardwareMonitor: solo si MONITOR_LHM_EXE apunta a un archivo existente.
+$LhmExe = $DotEnv['MONITOR_LHM_EXE']
+$LhmConfigured = [bool]$LhmExe -and (Test-Path -LiteralPath $LhmExe -PathType Leaf)
+$LhmNotConfiguredText = 'LibreHardwareMonitor no configurado: define MONITOR_LHM_EXE en .env'
+
+# Pantalla del dashboard: un entero positivo; si falta o no es numerico, $null (principal).
+$BrowserScreen = $null
+$screenText = $DotEnv['MONITOR_BROWSER_SCREEN']
+if ($screenText -match '^\d+$' -and [int]$screenText -gt 0) { $BrowserScreen = [int]$screenText }
+$BrowserScreenLabel = if ($BrowserScreen) { "pantalla $BrowserScreen" } else { 'pantalla principal' }
+
 $LhmTask = 'MonitorPC-LibreHardwareMonitor'
 $PreviewPort = 4173
 $CameraPort = 1984
@@ -27,7 +63,6 @@ $BrowserExe = @(
     'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $BrowserProfile = Join-Path $Root '.browser-profile'
-$BrowserScreen = 3
 # localhost (no la IP): Calendar, Tasks, Notes y el launcher solo responden ahi.
 $DashboardUrl = "http://localhost:$PreviewPort"
 
@@ -80,34 +115,58 @@ function Stop-Port([int]$Port, [string]$Name) {
 
 function Get-LhmProcess { Get-Process -Name 'LibreHardwareMonitor' -ErrorAction SilentlyContinue }
 
-function Register-LhmTask {
-    # Registrar una tarea con RunLevel Highest requiere admin: se hace una
-    # sola vez en un PowerShell elevado (unico aviso UAC). Despues la tarea
-    # lanza LHM con privilegios altos sin volver a preguntar.
+function Get-LhmTask { Get-ScheduledTask -TaskName $LhmTask -ErrorAction SilentlyContinue }
+
+# La tarea apunta al ejecutable configurado (comparacion sin mayusculas).
+function Test-LhmTaskCurrent($Task) {
+    $execute = @($Task.Actions)[0].Execute
+    $execute -and ($execute.Trim('"') -ieq $LhmExe)
+}
+
+function Register-LhmTask([string]$Reason) {
+    # Registrar una tarea con RunLevel Highest requiere admin: se hace en un
+    # PowerShell elevado (unico aviso UAC). Despues la tarea lanza LHM con
+    # privilegios altos sin volver a preguntar. -Force reemplaza una tarea
+    # existente (p. ej. con otro ejecutable).
+    $exe = $LhmExe -replace "'", "''"
+    $dir = (Split-Path $LhmExe) -replace "'", "''"
     $script = @"
-`$action = New-ScheduledTaskAction -Execute '$LhmExe' -WorkingDirectory '$(Split-Path $LhmExe)'
+`$action = New-ScheduledTaskAction -Execute '$exe' -WorkingDirectory '$dir'
 `$principal = New-ScheduledTaskPrincipal -UserId '$env:USERDOMAIN\$env:USERNAME' -LogonType Interactive -RunLevel Highest
 `$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName '$LhmTask' -Action `$action -Principal `$principal -Settings `$settings -Force | Out-Null
 "@
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
-    Write-Warn 'Creando la tarea programada para LHM como admin (solo esta vez, acepta el aviso UAC)...'
+    Write-Warn "$Reason (acepta el aviso UAC)..."
     try {
         Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden `
             -ArgumentList '-NoProfile', '-EncodedCommand', $encoded
     } catch {
         return $false
     }
-    $null -ne (Get-ScheduledTask -TaskName $LhmTask -ErrorAction SilentlyContinue)
+    $task = Get-LhmTask
+    $null -ne $task -and (Test-LhmTaskCurrent $task)
+}
+
+function Write-LhmNotConfigured {
+    Write-Warn $LhmNotConfiguredText
+    if ($LhmExe) { Write-Warn "  (no existe: $LhmExe)" }
 }
 
 function Start-Lhm {
     Write-Step 'LibreHardwareMonitor'
+    if (-not $LhmConfigured) { Write-LhmNotConfigured; return }
     if (Get-LhmProcess) { Write-Ok 'Ya estaba corriendo.'; return }
-    if (-not (Test-Path $LhmExe)) { Write-Warn "No se encontro $LhmExe"; return }
 
-    $hasTask = $null -ne (Get-ScheduledTask -TaskName $LhmTask -ErrorAction SilentlyContinue)
-    if (-not $hasTask) { $hasTask = Register-LhmTask }
+    $task = Get-LhmTask
+    $hasTask = $false
+    if (-not $task) {
+        $hasTask = Register-LhmTask 'Creando la tarea programada para LHM como admin (solo esta vez)'
+    } elseif (-not (Test-LhmTaskCurrent $task)) {
+        $hasTask = Register-LhmTask 'La tarea de LHM apunta a otro ejecutable; se vuelve a registrar'
+    } else {
+        $hasTask = $true
+    }
 
     if ($hasTask) {
         Start-ScheduledTask -TaskName $LhmTask
@@ -125,8 +184,9 @@ function Start-Lhm {
 
 function Stop-Lhm {
     Write-Step 'LibreHardwareMonitor'
+    if (-not $LhmConfigured) { Write-LhmNotConfigured; return }
     if (-not (Get-LhmProcess)) { Write-Ok 'No estaba corriendo.'; return }
-    if (Get-ScheduledTask -TaskName $LhmTask -ErrorAction SilentlyContinue) {
+    if (Get-LhmTask) {
         Stop-ScheduledTask -TaskName $LhmTask -ErrorAction SilentlyContinue
         Start-Sleep -Milliseconds 500
     }
@@ -202,6 +262,7 @@ function Get-BrowserProcesses {
 
 function Get-TargetScreen {
     Add-Type -AssemblyName System.Windows.Forms
+    if (-not $BrowserScreen) { return [System.Windows.Forms.Screen]::PrimaryScreen }
     $screens = [System.Windows.Forms.Screen]::AllScreens
     $target = $screens | Where-Object { $_.DeviceName -eq "\\.\DISPLAY$BrowserScreen" } | Select-Object -First 1
     if ($target) { return $target }
@@ -210,7 +271,7 @@ function Get-TargetScreen {
 }
 
 function Start-Browser {
-    Write-Step "Navegador (pantalla $BrowserScreen)"
+    Write-Step "Navegador ($BrowserScreenLabel)"
     if (-not $BrowserExe) { Write-Warn 'No se encontro Chrome ni Edge.'; return }
     if (-not (Test-Port $PreviewPort)) { Write-Warn 'El dashboard no esta corriendo; no se abre.'; return }
     if ((Get-BrowserProcesses).Count -gt 0) { Write-Ok 'Ya estaba abierto.'; return }
@@ -284,10 +345,14 @@ function Show-Status {
     $row = { param($name, $on, $extra) $text = if ($on) { 'corriendo' } else { 'detenido' }
         Write-Host ('  {0,-22} {1,-10} {2}' -f $name, $text, $extra) -ForegroundColor $(if ($on) { 'Green' } else { 'DarkGray' }) }
     Write-Step 'Estado'
-    & $row 'LibreHardwareMonitor' ($null -ne (Get-LhmProcess)) $(if (Test-Port $LhmPort) { "web :$LhmPort" } else { 'web apagada' })
+    if ($LhmConfigured) {
+        & $row 'LibreHardwareMonitor' ($null -ne (Get-LhmProcess)) $(if (Test-Port $LhmPort) { "web :$LhmPort" } else { 'web apagada' })
+    } else {
+        Write-Host ('  {0,-22} {1,-10} {2}' -f 'LibreHardwareMonitor', 'no configurado', 'define MONITOR_LHM_EXE en .env') -ForegroundColor Yellow
+    }
     & $row 'Dashboard' (Test-Port $PreviewPort) "http://localhost:$PreviewPort"
     & $row 'go2rtc (camara)' (Test-Port $CameraPort) ":$CameraPort"
-    & $row 'Navegador' ((Get-BrowserProcesses).Count -gt 0) "pantalla $BrowserScreen"
+    & $row 'Navegador' ((Get-BrowserProcesses).Count -gt 0) $BrowserScreenLabel
     Write-Host ('  {0,-22} {1}' -f 'Build', $(if (Test-BuildNeeded) { 'desactualizado' } else { 'al dia' }))
 }
 

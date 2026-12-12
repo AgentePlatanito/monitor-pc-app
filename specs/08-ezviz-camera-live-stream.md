@@ -1,6 +1,6 @@
 # 08 — Video en vivo de la cámara EZVIZ vía go2rtc (WebRTC)
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 07
 **Fecha:** 2026-10-11
 

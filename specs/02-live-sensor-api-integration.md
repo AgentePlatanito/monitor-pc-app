@@ -1,6 +1,6 @@
 # 02 — Integración con API de sensores en vivo
 
-**Estado:** Done
+**Estado:** Implementado
 **Depende de:** SPEC 01
 **Fecha:** 2026-09-18
 
@@ -24,7 +24,7 @@
 
 **No incluido (fuera de este spec):**
 - Selector de intervalo en la UI: el intervalo de polling sigue hardcodeado en código, no hay control para que el usuario lo cambie.
-- Soporte para múltiples discos o múltiples interfaces de red simultáneas: se sigue usando un único disco (`/nvme/1/...`) y una única NIC representativa (`/nic/{67FF63AB-4AB4-464A-BABB-F5E98067CD88}/...`, "Ethernet"), igual que en spec 01.
+- Soporte para múltiples discos o múltiples interfaces de red simultáneas: se sigue usando un único disco (`/nvme/1/...`) y una única NIC representativa (`/nic/{TU-GUID-DE-RED}/...`, "Ethernet"), igual que en spec 01.
 - Histórico o gráficas de tendencia en el tiempo (sparklines, series históricas): solo se muestra y anima el valor instantáneo más reciente.
 - Backoff exponencial, límite de reintentos, o lógica de reconexión configurable: el polling de intervalo fijo actúa como reintento implícito.
 - Autenticación o cifrado contra la API (se asume red local sin auth, como hoy).
@@ -49,7 +49,7 @@ El resto de las interfaces (`CpuMetrics`, `RamMetrics`, `StorageNetMetrics`, `Po
 - GPU: `/gpu-amd/0/load/0`, `/gpu-amd/0/temperature/0`, `/gpu-amd/0/smalldata/0`, `/gpu-amd/0/smalldata/2`, `/gpu-amd/0/power/3`
 - RAM: `/ram/data/0`, `/ram/data/1`
 - Storage: `/nvme/1/temperature/0`
-- Red: `/nic/{67FF63AB-4AB4-464A-BABB-F5E98067CD88}/throughput/7` (upload), `/throughput/8` (download)
+- Red: `/nic/{TU-GUID-DE-RED}/throughput/7` (upload), `/throughput/8` (download)
 - Fan: `/lpc/nct6798d/0/fan/2`
 
 Nuevas piezas de estado (no persistidas, solo en memoria de React):
@@ -78,7 +78,7 @@ export interface SensorDataState {
 
 ## Plan de implementación
 
-1. Crear `.env.example` con `VITE_SENSOR_API_URL=http://192.168.31.37:8085/data.json` (placeholder documentado) y `.env` real (mismo valor) agregado a `.gitignore`. Agregar `src/vite-env.d.ts` con la tipificación de `ImportMetaEnv` para `VITE_SENSOR_API_URL`.
+1. Crear `.env.example` con `VITE_SENSOR_API_URL=http://192.168.1.100:8085/data.json` (placeholder documentado) y `.env` real (mismo valor) agregado a `.gitignore`. Agregar `src/vite-env.d.ts` con la tipificación de `ImportMetaEnv` para `VITE_SENSOR_API_URL`.
 2. Extender `GpuMetrics` en `src/types/dashboard.ts` con `vramTotalMB`, actualizando el comentario de trazabilidad.
 3. Crear `src/services/sensorApi.ts`: función `fetchSensorTree()` que hace `fetch(import.meta.env.VITE_SENSOR_API_URL)` y devuelve el árbol crudo (`SensorNode`), y `findSensorValue(tree, sensorId)` que recorre `Children` recursivamente buscando un `SensorId` exacto y devuelve su `Value` parseado a número (o el string crudo cuando aplique, ej. `fanLabel`). Incluir `parseSensorTree(tree): DashboardData`, que arma el objeto completo usando los `SensorId` listados arriba.
 4. Crear `src/hooks/useSensorData.ts`: hook que en un `useEffect` dispara `fetchSensorTree` + `parseSensorTree` cada 2000ms (`setInterval`), maneja los tres estados (`loading`/`connected`/`disconnected`) descritos arriba, y limpia el intervalo al desmontar.
@@ -118,4 +118,4 @@ export interface SensorDataState {
 
 - La API expone CORS abierto (`Access-Control-Allow-Origin: *`) verificado en esta sesión contra la instancia real del usuario; si el usuario cambia de software de monitoreo o de configuración, ese header podría no estar presente y el fetch fallaría por CORS sin mensaje claro en consola del navegador — vale la pena loguear el error de fetch para diagnosticarlo si pasa.
 - Si LibreHardwareMonitor deja de exponer algún `SensorId` puntual (ej. cambia de GPU, se desconecta un sensor), `findSensorValue` no lo encontrará; el plan no incluye manejo especial por campo faltante individual — un `SensorId` ausente debe tratarse como parte de un fetch fallido para ese campo (ver implementación del parser en el paso 3, a definir con un valor por defecto o marcando `disconnected` si el árbol no tiene la forma esperada).
-- La IP hardcodeada del `.env` (`192.168.31.37`) es específica de la red actual del usuario; si cambia de red o el PC recibe otra IP por DHCP, el `.env` debe actualizarse manualmente (no hay descubrimiento automático de la API en este spec).
+- La IP hardcodeada del `.env` (`192.168.1.100`) es específica de la red actual del usuario; si cambia de red o el PC recibe otra IP por DHCP, el `.env` debe actualizarse manualmente (no hay descubrimiento automático de la API en este spec).
