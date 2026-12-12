@@ -23,6 +23,7 @@ import { useWeather } from './hooks/useWeather';
 import { useDesktopNotifications } from './hooks/useDesktopNotifications';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { isPanelOpen } from './hooks/usePanelDismiss';
 import { usePomodoroTimer } from './hooks/usePomodoroTimer';
 
 const NOTIFICATION_TITLE = 'Pomodoro Timer';
@@ -98,6 +99,8 @@ function App() {
   const clearNewNoteRequest = useCallback(() => setNewNoteRequested(false), []);
 
   const selectView = (nextView: AppView) => {
+    // Changing view would unmount an open panel and lose its draft
+    if (isPanelOpen()) return;
     setView(nextView);
     if (nextView !== 'notes') clearNewNoteRequest();
   };

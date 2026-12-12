@@ -57,16 +57,24 @@ export interface NewNoteInput {
 
 export type NoteChangesInput = Partial<NewNoteInput> & { archived?: boolean };
 
+interface ResolvedProps {
+  title: string;
+  content: string;
+  labels: string;
+  pinned: string;
+  archived: string;
+}
+
 const NOTION_COLORS: ReadonlySet<string> = new Set<NotionColor>([
   'default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red',
 ]);
 
-const EXPECTED_TYPES: ReadonlyArray<{ name: string; type: string }> = [
-  { name: PROPS.title, type: 'title' },
-  { name: PROPS.content, type: 'rich_text' },
-  { name: PROPS.labels, type: 'multi_select' },
-  { name: PROPS.pinned, type: 'checkbox' },
-  { name: PROPS.archived, type: 'checkbox' },
+const EXPECTED_PROPS: ReadonlyArray<{ key: keyof ResolvedProps; canonical: string; type: string }> = [
+  { key: 'title', canonical: PROPS.title, type: 'title' },
+  { key: 'content', canonical: PROPS.content, type: 'rich_text' },
+  { key: 'labels', canonical: PROPS.labels, type: 'multi_select' },
+  { key: 'pinned', canonical: PROPS.pinned, type: 'checkbox' },
+  { key: 'archived', canonical: PROPS.archived, type: 'checkbox' },
 ];
 
 export class NotionApiError extends Error {
@@ -221,15 +229,15 @@ function toRichText(text: string): { type: 'text'; text: { content: string } }[]
 }
 
 /** Notion `properties` for the given fields; only the ones present are written. */
-function toProperties(changes: NoteChangesInput): Record<string, unknown> {
+function toProperties(changes: NoteChangesInput, resolvedProps: ResolvedProps = PROPS): Record<string, unknown> {
   const properties: Record<string, unknown> = {};
-  if (changes.title !== undefined) properties[PROPS.title] = { title: toRichText(changes.title) };
-  if (changes.content !== undefined) properties[PROPS.content] = { rich_text: toRichText(changes.content) };
+  if (changes.title !== undefined) properties[resolvedProps.title] = { title: toRichText(changes.title) };
+  if (changes.content !== undefined) properties[resolvedProps.content] = { rich_text: toRichText(changes.content) };
   if (changes.labels !== undefined) {
-    properties[PROPS.labels] = { multi_select: changes.labels.map((name) => ({ name })) };
+    properties[resolvedProps.labels] = { multi_select: changes.labels.map((name) => ({ name })) };
   }
-  if (changes.pinned !== undefined) properties[PROPS.pinned] = { checkbox: changes.pinned };
-  if (changes.archived !== undefined) properties[PROPS.archived] = { checkbox: changes.archived };
+  if (changes.pinned !== undefined) properties[resolvedProps.pinned] = { checkbox: changes.pinned };
+  if (changes.archived !== undefined) properties[resolvedProps.archived] = { checkbox: changes.archived };
   return properties;
 }
 
@@ -267,15 +275,19 @@ async function readText(token: string, page: NotionPage, property: PageProperty 
   return fetchFullText(token, page.id, property.id);
 }
 
-export async function toNoteDto(token: string, page: NotionPage): Promise<NoteDto> {
+export async function toNoteDto(
+  token: string,
+  page: NotionPage,
+  resolvedProps: ResolvedProps = PROPS,
+): Promise<NoteDto> {
   const props = page.properties;
   return {
     id: page.id,
-    title: await readText(token, page, props[PROPS.title]),
-    content: await readText(token, page, props[PROPS.content]),
-    labels: (props[PROPS.labels]?.multi_select ?? []).map((option) => option.name),
-    pinned: props[PROPS.pinned]?.checkbox === true,
-    archived: props[PROPS.archived]?.checkbox === true,
+    title: await readText(token, page, props[resolvedProps.title]),
+    content: await readText(token, page, props[resolvedProps.content]),
+    labels: (props[resolvedProps.labels]?.multi_select ?? []).map((option) => option.name),
+    pinned: props[resolvedProps.pinned]?.checkbox === true,
+    archived: props[resolvedProps.archived]?.checkbox === true,
     createdTime: page.created_time,
     lastEditedTime: page.last_edited_time,
     url: page.url,
@@ -310,19 +322,38 @@ export function createNotionNotesClient(config: NotionConfig) {
     }
   }
 
-  /** The `Label` options; throws NotesSchemaError when a property is missing or has another type. */
-  async function fetchSchemaLabels(id: string): Promise<NoteLabelDto[]> {
+  /**
+   * Resolves the real Notion property names (exact match first, then
+   * case-insensitive) and `Label` options; throws NotesSchemaError with the
+   * canonical names when a required property is missing or has another type.
+   */
+  async function fetchSchema(id: string): Promise<{ props: ResolvedProps; labels: NoteLabelDto[] }> {
     const dataSource = (await request('GET', `/data_sources/${encodeURIComponent(id)}`, config.token)) as DataSource;
     const properties = dataSource.properties ?? {};
-    const missing = EXPECTED_TYPES.filter(({ name, type }) => properties[name]?.type !== type).map(({ name }) => name);
+    const entries = Object.entries(properties);
+    const resolved: Partial<ResolvedProps> = {};
+    const missing: string[] = [];
+
+    for (const { key, canonical, type } of EXPECTED_PROPS) {
+      if (properties[canonical]?.type === type) {
+        resolved[key] = canonical;
+        continue;
+      }
+      const match = entries.find(([name, prop]) => name.toLowerCase() === canonical.toLowerCase() && prop?.type === type);
+      if (match) resolved[key] = match[0];
+      else missing.push(canonical);
+    }
+
     if (missing.length > 0) throw new NotesSchemaError(missing);
-    return (properties[PROPS.labels].multi_select?.options ?? []).map((option) => ({
+    const props = resolved as ResolvedProps;
+    const labels = (properties[props.labels].multi_select?.options ?? []).map((option) => ({
       name: option.name,
       color: asColor(option.color),
     }));
+    return { props, labels };
   }
 
-  async function queryNotes(id: string): Promise<NoteDto[]> {
+  async function queryNotes(id: string, resolvedProps: ResolvedProps): Promise<NoteDto[]> {
     const pages: NotionPage[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < MAX_QUERY_PAGES; page++) {
@@ -343,45 +374,46 @@ export function createNotionNotesClient(config: NotionConfig) {
     // Sequential: only long properties trigger extra requests, and Notion
     // allows ~3 requests per second
     const notes: NoteDto[] = [];
-    for (const page of pages) notes.push(await toNoteDto(config.token, page));
+    for (const page of pages) notes.push(await toNoteDto(config.token, page, resolvedProps));
     return notes;
   }
 
   async function fetchBoard(): Promise<NotesBoardDto> {
     return withDataSource(async (id) => {
-      const labels = await fetchSchemaLabels(id);
-      return { labels, notes: await queryNotes(id) };
+      const { props, labels } = await fetchSchema(id);
+      return { labels, notes: await queryNotes(id, props) };
     });
   }
 
   /** Checks the schema and that every label exists in it: no label is created. */
-  async function checkLabels(id: string, labels: string[] | undefined) {
-    const schemaLabels = await fetchSchemaLabels(id);
+  async function checkLabels(id: string, labels: string[] | undefined): Promise<ResolvedProps> {
+    const { props, labels: schemaLabels } = await fetchSchema(id);
     const unknown = (labels ?? []).filter((name) => !schemaLabels.some((label) => label.name === name));
     if (unknown.length > 0) throw new NoteInputError(`Unknown labels: ${unknown.join(', ')}`);
+    return props;
   }
 
   /** A new note is never archived. */
   async function createNote(input: NewNoteInput): Promise<NoteDto> {
     return withDataSource(async (id) => {
-      await checkLabels(id, input.labels);
+      const props = await checkLabels(id, input.labels);
       const page = (await request('POST', '/pages', config.token, {
         body: {
           parent: { type: 'data_source_id', data_source_id: id },
-          properties: toProperties({ ...input, archived: false }),
+          properties: toProperties({ ...input, archived: false }, props),
         },
       })) as NotionPage;
-      return toNoteDto(config.token, page);
+      return toNoteDto(config.token, page, props);
     });
   }
 
   async function updateNote(pageId: string, changes: NoteChangesInput): Promise<NoteDto> {
     return withDataSource(async (id) => {
-      await checkLabels(id, changes.labels);
+      const props = await checkLabels(id, changes.labels);
       const page = (await request('PATCH', `/pages/${encodeURIComponent(pageId)}`, config.token, {
-        body: { properties: toProperties(changes) },
+        body: { properties: toProperties(changes, props) },
       })) as NotionPage;
-      return toNoteDto(config.token, page);
+      return toNoteDto(config.token, page, props);
     });
   }
 

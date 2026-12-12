@@ -4,6 +4,7 @@ import { addDaysKey, dueDateLabel, todayKey } from '../services/taskDates';
 interface TaskDueFieldProps {
   due: string | null; // 'YYYY-MM-DD'
   now: Date;
+  disabled?: boolean;
   onChange: (due: string | null) => void;
 }
 
@@ -11,7 +12,7 @@ interface TaskDueFieldProps {
 // / Clear, with "Date" and the chosen date ("Mon, Nov 3" / "No date") as the
 // label. "Pick date" stays active and shows the date when it is neither
 // Today nor Tomorrow.
-function TaskDueField({ due, now, onChange }: TaskDueFieldProps) {
+function TaskDueField({ due, now, disabled = false, onChange }: TaskDueFieldProps) {
   const [isPickingDate, setIsPickingDate] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const today = todayKey(now);
@@ -41,6 +42,7 @@ function TaskDueField({ due, now, onChange }: TaskDueFieldProps) {
         <button
           type="button"
           className={`task-edit-chip${due === today ? ' active' : ''}`}
+          disabled={disabled}
           onClick={() => onChange(today)}
         >
           Today
@@ -48,6 +50,7 @@ function TaskDueField({ due, now, onChange }: TaskDueFieldProps) {
         <button
           type="button"
           className={`task-edit-chip${due === tomorrow ? ' active' : ''}`}
+          disabled={disabled}
           onClick={() => onChange(tomorrow)}
         >
           Tomorrow
@@ -55,11 +58,17 @@ function TaskDueField({ due, now, onChange }: TaskDueFieldProps) {
         <button
           type="button"
           className={`task-edit-chip${isPicked ? ' active' : ''}`}
+          disabled={disabled}
           onClick={() => setIsPickingDate(true)}
         >
           {isPicked ? dueDateLabel(due, now) : 'Pick date'}
         </button>
-        <button type="button" className="task-edit-chip" onClick={() => onChange(null)} disabled={due === null}>
+        <button
+          type="button"
+          className="task-edit-chip"
+          onClick={() => onChange(null)}
+          disabled={disabled || due === null}
+        >
           Clear
         </button>
       </div>
@@ -69,6 +78,7 @@ function TaskDueField({ due, now, onChange }: TaskDueFieldProps) {
           type="date"
           className="task-edit-date-input"
           value={due ?? ''}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.value || null)}
           aria-label="Due date"
         />

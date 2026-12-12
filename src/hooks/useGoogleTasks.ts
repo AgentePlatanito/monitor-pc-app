@@ -12,6 +12,14 @@ import {
 } from '../services/tasksApi';
 import type { NewTask, Task, TaskChanges, TaskList, TasksStatus } from '../types/tasks';
 
+export interface CreateTaskProgress {
+  parentId?: string; // parent already created in a previous attempt whose subtasks failed partway
+}
+
+export type CreateTaskResult =
+  | { ok: true }
+  | { ok: false; parentId: string | null; remainingSubtasks: string[] };
+
 export interface GoogleTasksState {
   status: TasksStatus;
   lists: TaskList[];
@@ -19,18 +27,20 @@ export interface GoogleTasksState {
   isOffline: boolean; // the last refresh failed and earlier data is still shown
   loadError: boolean; // the load failed and there is no earlier data
   busyTaskId: string | null; // mutation in progress (null = none)
-  error: string | null; // failed mutation notice, cleared after TASKS_ERROR_TOAST_MS
+  error: string | null; // failed board mutation notice, cleared after TASKS_ERROR_TOAST_MS
   refresh: () => void;
   signIn: () => void; // → /api/calendar/auth/start?return=tasks
   signOut: () => void;
-  createTask: (listId: string, task: NewTask, parentId?: string) => Promise<void>;
+  createTask: (listId: string, task: NewTask, progress?: CreateTaskProgress) => Promise<CreateTaskResult>;
+  saveTask: (task: Task, changes: TaskChanges) => Promise<boolean>;
+  removeTask: (task: Task) => Promise<boolean>;
   updateTask: (task: Task, changes: TaskChanges) => Promise<void>;
-  deleteTask: (task: Task) => Promise<void>;
+  addSubtask: (listId: string, parentId: string, title: string) => Promise<void>;
   moveTask: (task: Task, destinationListId: string, previousId: string | null) => Promise<void>;
 }
 
 /** busyTaskId while creating a top-level task, which has no id yet. */
-export function creatingTaskId(listId: string): string {
+function creatingTaskId(listId: string): string {
   return `create:${listId}`;
 }
 
@@ -165,8 +175,8 @@ export function useGoogleTasks(): GoogleTasksState {
     })();
   }, [clearLists, invalidateSync]);
 
-  // Runs one mutation, then reloads the board. The affected task stays
-  // `busyTaskId` until the reload arrives, so it never jumps back and forth.
+  // Runs one board-level mutation (checkbox, quick subtask, drag & drop), then
+  // reloads the board and shows `.tasks-toast` on failure.
   const mutate = useCallback(
     async (busyId: string, failureMessage: string, run: () => Promise<unknown>) => {
       if (busyRef.current) return;
@@ -187,17 +197,90 @@ export function useGoogleTasks(): GoogleTasksState {
     [sync],
   );
 
-  // The task, then its subtasks one by one. Google puts each new subtask
-  // first among its siblings, so they go in reverse to keep the given order.
+  // Panel-driven creation: creates the parent (unless already created on a
+  // previous attempt) and then its subtasks in reverse order (Google prepends
+  // each new subtask). Never triggers `.tasks-toast`; returns partial progress
+  // so Retry never duplicates the parent task.
   const createTask = useCallback(
-    (listId: string, task: NewTask, parentId?: string) =>
-      mutate(parentId ?? creatingTaskId(listId), "Couldn't create the task", async () => {
-        const created = await createTaskRequest(listId, task, parentId);
-        for (const subtaskTitle of [...(task.subtasks ?? [])].reverse()) {
-          await createTaskRequest(listId, { title: subtaskTitle }, created.id);
+    async (listId: string, task: NewTask, progress?: CreateTaskProgress): Promise<CreateTaskResult> => {
+      const subtasks = task.subtasks ?? [];
+      if (busyRef.current) {
+        return { ok: false, parentId: progress?.parentId ?? null, remainingSubtasks: subtasks };
+      }
+      busyRef.current = true;
+      setBusyTaskId(progress?.parentId ?? creatingTaskId(listId));
+      setError(null);
+
+      let parentId = progress?.parentId ?? null;
+      let remainingCount = subtasks.length;
+      let wroteAnything = false;
+
+      try {
+        if (!parentId) {
+          const created = await createTaskRequest(listId, task);
+          parentId = created.id;
+          wroteAnything = true;
         }
-      }),
-    [mutate],
+        for (let index = subtasks.length - 1; index >= 0; index--) {
+          await createTaskRequest(listId, { title: subtasks[index] }, parentId);
+          wroteAnything = true;
+          remainingCount = index;
+        }
+      } catch (creationFailure) {
+        console.error("Couldn't create the task:", creationFailure);
+        if (wroteAnything) {
+          setIsRefreshing(true);
+          await sync();
+        }
+        busyRef.current = false;
+        setBusyTaskId(null);
+        return { ok: false, parentId, remainingSubtasks: subtasks.slice(0, remainingCount) };
+      }
+
+      setIsRefreshing(true);
+      await sync();
+      busyRef.current = false;
+      setBusyTaskId(null);
+      return { ok: true };
+    },
+    [sync],
+  );
+
+  // Panel-driven save & delete: errors are reported inline in TaskEditPanel
+  // instead of `.tasks-toast`.
+  const runPanelAction = useCallback(
+    async (busyId: string, failureLabel: string, reloadOnFailure: boolean, run: () => Promise<unknown>): Promise<boolean> => {
+      if (busyRef.current) return false;
+      busyRef.current = true;
+      setBusyTaskId(busyId);
+      setError(null);
+      let succeeded = false;
+      try {
+        await run();
+        succeeded = true;
+      } catch (mutationFailure) {
+        console.error(`${failureLabel}:`, mutationFailure);
+      }
+      if (succeeded || reloadOnFailure) {
+        setIsRefreshing(true);
+        await sync();
+      }
+      busyRef.current = false;
+      setBusyTaskId(null);
+      return succeeded;
+    },
+    [sync],
+  );
+
+  const saveTask = useCallback(
+    (task: Task, changes: TaskChanges) =>
+      runPanelAction(task.id, "Couldn't save the task", false, () => updateTaskRequest(task, changes)),
+    [runPanelAction],
+  );
+
+  const removeTask = useCallback(
+    (task: Task) => runPanelAction(task.id, "Couldn't delete the task", true, () => deleteTaskRequest(task)),
+    [runPanelAction],
   );
 
   const updateTask = useCallback(
@@ -206,8 +289,9 @@ export function useGoogleTasks(): GoogleTasksState {
     [mutate],
   );
 
-  const deleteTask = useCallback(
-    (task: Task) => mutate(task.id, "Couldn't delete the task", () => deleteTaskRequest(task)),
+  const addSubtask = useCallback(
+    (listId: string, parentId: string, title: string) =>
+      mutate(parentId, "Couldn't create the task", () => createTaskRequest(listId, { title }, parentId)),
     [mutate],
   );
 
@@ -229,8 +313,10 @@ export function useGoogleTasks(): GoogleTasksState {
     signIn,
     signOut,
     createTask,
+    saveTask,
+    removeTask,
     updateTask,
-    deleteTask,
+    addSubtask,
     moveTask,
   };
 }

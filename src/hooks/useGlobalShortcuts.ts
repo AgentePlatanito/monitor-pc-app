@@ -9,6 +9,7 @@ import {
   SHORTCUT_PREVIOUS_CODE,
   SHORTCUT_SAVE_CODE,
 } from '../constants/shortcuts';
+import { isPanelOpen } from './usePanelDismiss';
 import type { AppView } from '../App';
 
 interface GlobalShortcutHandlers {
@@ -51,12 +52,6 @@ function isAltOnly(event: KeyboardEvent): boolean {
 
 function hasNoModifiers(event: KeyboardEvent): boolean {
   return !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
-}
-
-// The note, create-task and edit-task panels all share this class, so their
-// open state doesn't need to be lifted up to App.
-function isPanelOpen(): boolean {
-  return document.querySelector('.task-edit-panel') !== null;
 }
 
 export function useGlobalShortcuts({
