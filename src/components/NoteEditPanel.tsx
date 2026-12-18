@@ -113,8 +113,7 @@ function NoteEditPanel({ note, initialLabels, labels, onCreate, onUpdate, onDele
       return;
     }
     if (isNew) {
-      const isEmpty = title.trim() === '' && editor.getText().trim() === '' && selectedLabels.length === 0;
-      if (isEmpty) onClose();
+      if (title.trim() === '' && editor.getText().trim() === '') onClose();
       else void run('save');
       return;
     }
