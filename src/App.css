@@ -1626,6 +1626,20 @@ body {
   color: var(--text-secondary);
 }
 
+/* Footer row: cumulative traffic (download + upload) */
+.net-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.net-total-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Loading skeleton: shared shimmer for System's .skeleton-card and every
    .skeleton-block (Calendar, Tasks, Notes, Camera) */
 .skeleton-card {

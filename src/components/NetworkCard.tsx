@@ -30,11 +30,22 @@ function NetStatBox({ icon, iconBackground, iconColor, label, value, unit }: Net
   );
 }
 
+const GB_PER_TB = 1024;
+
+// Below 1024 GB → "12.4 GB"; from 1024 GB → "1.50 TB".
+function formatTransferred(gigabytes: number): string {
+  return gigabytes < GB_PER_TB
+    ? `${gigabytes.toFixed(1)} GB`
+    : `${(gigabytes / GB_PER_TB).toFixed(2)} TB`;
+}
+
 interface NetworkCardProps {
   metrics: NetworkMetrics;
 }
 
 function NetworkCard({ metrics }: NetworkCardProps) {
+  const animatedTotalGB = useAnimatedNumber(metrics.totalTransferredGB);
+
   return (
     <div className="card module-network">
       <div className="header">
@@ -58,6 +69,10 @@ function NetworkCard({ metrics }: NetworkCardProps) {
           value={metrics.uploadMbps}
           unit="Mbps"
         />
+        <div className="net-total-row">
+          <span className="stat-label">Total transferred</span>
+          <span className="net-total-val">{formatTransferred(animatedTotalGB)}</span>
+        </div>
       </div>
     </div>
   );

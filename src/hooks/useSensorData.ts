@@ -11,8 +11,10 @@ export interface SensorDataState {
 /**
  * @param intervalMs Polling interval in ms, or `null` for manual mode (no
  * automatic polling — the caller must invoke `refresh()` to fetch).
- * @param enabled When `false`, polling is paused: no fetch or interval runs,
- * and the last data is discarded so the next fetch starts from `loading`.
+ * @param enabled When `false`, polling is paused: no fetch or interval runs and
+ * `refresh()` is a no-op. The last `data` and `status` are kept in memory, so
+ * re-enabling paints them right away and fetches immediately. Nothing is
+ * persisted: after a page reload the first fetch starts from `loading`.
  */
 export function useSensorData(intervalMs: number | null, enabled: boolean): SensorDataState {
   const [state, setState] = useState<Omit<SensorDataState, 'refresh'>>({
@@ -21,17 +23,6 @@ export function useSensorData(intervalMs: number | null, enabled: boolean): Sens
   });
   const dataRef = useRef<DashboardData | null>(null);
   const pollRef = useRef<() => Promise<void>>(async () => {});
-
-  // Pausing discards the last data so resuming starts from `loading`.
-  // Runs in cleanup (enabled → disabled) rather than in the effect body.
-  useEffect(() => {
-    if (!enabled) return;
-    return () => {
-      dataRef.current = null;
-      pollRef.current = async () => {};
-      setState({ data: null, status: 'loading' });
-    };
-  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -55,17 +46,13 @@ export function useSensorData(intervalMs: number | null, enabled: boolean): Sens
     pollRef.current = poll;
     poll();
 
-    if (intervalMs === null) {
-      return () => {
-        cancelled = true;
-      };
-    }
+    const intervalId = intervalMs === null ? null : setInterval(poll, intervalMs);
 
-    const intervalId = setInterval(poll, intervalMs);
-
+    // Pausing only stops fetching; `data`, `status` and `dataRef` survive.
     return () => {
       cancelled = true;
-      clearInterval(intervalId);
+      if (intervalId !== null) clearInterval(intervalId);
+      pollRef.current = async () => {};
     };
   }, [intervalMs, enabled]);
 
