@@ -1,5 +1,6 @@
 import { Cpu } from '@phosphor-icons/react';
 import type { CpuMetrics } from '../types/dashboard';
+import { CPU_CLOCK_FLOOR_MHZ, scalePercent } from '../constants/sensorScales';
 import Gauge from './Gauge';
 import StatBar from './StatBar';
 
@@ -28,7 +29,7 @@ function CpuCard({ metrics }: CpuCardProps) {
             label="Clock Speed"
             value={metrics.clockMHz}
             unit="MHz"
-            percent={80}
+            percent={scalePercent(metrics.clockMHz, metrics.clockMaxMHz, CPU_CLOCK_FLOOR_MHZ)}
             background="var(--cpu-color)"
           />
         </div>

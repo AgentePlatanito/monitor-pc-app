@@ -53,6 +53,7 @@ Los dos skills vienen de [Klerith/fernando-skills](https://github.com/Klerith/fe
 | 24 | Protección de borradores en paneles, esquema de Notion y exclusiones de lint | Implementado | [24-panel-draft-safety-notion-schema-lint.md](24-panel-draft-safety-notion-schema-lint.md) |
 | 25 | Repo público: README interactivo, CLAUDE.md dividido y limpieza para publicar | Aprobado | [25-public-repo-docs-split.md](25-public-repo-docs-split.md) |
 | 26 | Dashboard solo en localhost: sin exposición a la LAN | Aprobado | [26-localhost-only-network.md](26-localhost-only-network.md) |
+| 27 | System: números animados, barras a escala y datos conservados al volver | Aprobado | [27-system-numbers-bars-cache.md](27-system-numbers-bars-cache.md) |
 
 ¹ El código de los specs 16 y 17 ya está en `main`, pero su archivo nunca se pasó a `Hecho`. El índice muestra el estado tal como figura en cada spec.
 

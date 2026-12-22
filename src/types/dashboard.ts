@@ -2,6 +2,7 @@ export interface CpuMetrics {
   usagePercent: number; // /intelcpu/0/load/0 "CPU Total"
   temperatureC: number; // /intelcpu/0/temperature/8 "CPU Package"
   clockMHz: number; // /intelcpu/0/clock/1 "CPU Core #1"
+  clockMaxMHz: number; // Max of /intelcpu/0/clock/1, 0 if absent
 }
 
 export interface GpuMetrics {
@@ -36,7 +37,9 @@ export interface NetworkMetrics {
 
 export interface PowerCoolMetrics {
   cpuPowerW: number; // /intelcpu/0/power/0 "CPU Package"
+  cpuPowerMaxW: number; // Max of /intelcpu/0/power/0, 0 if absent
   gpuPowerW: number; // /gpu-amd/0/power/3 "GPU Package"
+  gpuPowerMaxW: number; // Max of /gpu-amd/0/power/3, 0 if absent
   fanLabel: string; // /lpc/nct6798d/0/fan/2 "Fan #3" (labeled "SYS FAN 2")
   fanRpm: number; // /lpc/nct6798d/0/fan/2 "Fan #3"
 }

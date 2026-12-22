@@ -4,6 +4,7 @@ export interface SensorNode {
   id: number;
   Text: string;
   Value: string;
+  Max?: string; // e.g. "4386.5 MHz", "109.8 W"
   SensorId?: string;
   HardwareId?: string;
   Type?: string;
@@ -62,6 +63,19 @@ export function findSensorValue(tree: SensorNode, sensorId: string): number {
     throw new Error(`SensorId value is not numeric: ${sensorId} (${node.Value})`);
   }
   return parseFloat(numericMatch[0]);
+}
+
+/**
+ * Max observed by LHM since it started (not a hardware limit). Returns 0 when
+ * the node has no Max or it is not numeric, so the bar's floor takes over.
+ */
+export function findSensorMax(tree: SensorNode, sensorId: string): number {
+  const node = findSensorNode(tree, sensorId);
+  if (!node) {
+    throw new Error(`SensorId not found in tree: ${sensorId}`);
+  }
+  const numericMatch = node.Max?.match(/-?\d+(\.\d+)?/);
+  return numericMatch ? parseFloat(numericMatch[0]) : 0;
 }
 
 // LibreHardwareMonitor formats throughput with binary multiples (1 KB = 1024 B).
@@ -132,6 +146,7 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
       usagePercent: findSensorValue(tree, '/intelcpu/0/load/0'),
       temperatureC: findSensorValue(tree, '/intelcpu/0/temperature/8'),
       clockMHz: findSensorValue(tree, '/intelcpu/0/clock/1'),
+      clockMaxMHz: findSensorMax(tree, '/intelcpu/0/clock/1'),
     },
     gpu: {
       usagePercent: findSensorValue(tree, '/gpu-amd/0/load/0'),
@@ -162,7 +177,9 @@ export function parseSensorTree(tree: SensorNode): DashboardData {
     },
     powerCool: {
       cpuPowerW: findSensorValue(tree, '/intelcpu/0/power/0'),
+      cpuPowerMaxW: findSensorMax(tree, '/intelcpu/0/power/0'),
       gpuPowerW: findSensorValue(tree, '/gpu-amd/0/power/3'),
+      gpuPowerMaxW: findSensorMax(tree, '/gpu-amd/0/power/3'),
       fanLabel: FAN_LABEL,
       fanRpm: findSensorValue(tree, '/lpc/nct6798d/0/fan/2'),
     },

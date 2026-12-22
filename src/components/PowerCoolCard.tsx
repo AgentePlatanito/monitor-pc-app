@@ -2,6 +2,7 @@ import { Lightning, Fan } from '@phosphor-icons/react';
 import type { PowerCoolMetrics } from '../types/dashboard';
 import StatBar from './StatBar';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
+import { CPU_POWER_FLOOR_W, GPU_POWER_FLOOR_W, scalePercent } from '../constants/sensorScales';
 
 interface PowerCoolCardProps {
   metrics: PowerCoolMetrics;
@@ -21,7 +22,7 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
           label="CPU Power"
           value={metrics.cpuPowerW}
           unit="W"
-          percent={metrics.cpuPowerW}
+          percent={scalePercent(metrics.cpuPowerW, metrics.cpuPowerMaxW, CPU_POWER_FLOOR_W)}
           background="var(--cpu-color)"
           barHeight={6}
         />
@@ -29,7 +30,7 @@ function PowerCoolCard({ metrics }: PowerCoolCardProps) {
           label="GPU Power"
           value={metrics.gpuPowerW}
           unit="W"
-          percent={metrics.gpuPowerW}
+          percent={scalePercent(metrics.gpuPowerW, metrics.gpuPowerMaxW, GPU_POWER_FLOOR_W)}
           background="var(--gpu-color)"
           barHeight={6}
         />
