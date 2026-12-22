@@ -25,7 +25,7 @@ export interface LauncherFolderDto {
 export type LauncherItemDto = LauncherAppDto | LauncherFolderDto;
 
 export type LauncherListDto =
-  | { status: 'ok'; canLaunch: boolean; groups: LauncherItemDto[][] }
+  | { status: 'ok'; groups: LauncherItemDto[][] }
   | { status: 'missing' }
   | { status: 'invalid'; error: string };
 

@@ -14,7 +14,7 @@ Guía de la card de notas, de la integración con Notion, del Markdown y del edi
 ### Rutas
 
 - `/api/notes/{board,create,update,delete}`, con cuerpos JSON ≤ 256 KB.
-- **Solo localhost**, como Calendar y Tasks. `isLocalRequest` vive en `server/localRequest.ts`, compartido con los plugins de calendario y launcher.
+- **Solo localhost**, como Calendar y Tasks. `isLocalRequest` vive en `server/localRequest.ts`, compartido con los plugins de calendario, launcher y PTZ y con el guard global `localhostOnlyPlugin`.
 - 403 si no es local o si es un POST de otro sitio.
   - `isSameOriginPost`, en el mismo archivo, aplica a todo POST con efectos: sign out de Calendar, Tasks, Notes, launcher y PTZ.
   - Exige `Content-Type: application/json` cuando hay cuerpo, y un `Sec-Fetch-Site` / `Origin` del mismo host.

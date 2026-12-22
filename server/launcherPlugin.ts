@@ -2,19 +2,19 @@
 // and `vite preview`. The program list lives in launcher.config.json, read
 // again on every request (server/launcherConfig.ts):
 //
-//   GET  /api/apps/list    LauncherListDto, answers anyone; never includes
-//                          target, args or process. canLaunch = the request
-//                          is local. Folders travel with their apps.
+//   GET  /api/apps/list    LauncherListDto; never includes target, args or
+//                          process. Folders travel with their apps.
 //   POST /api/apps/launch  { id } (JSON, ≤ 4 KB) → 204 once `start` returns.
 //   GET  /api/apps/icon/<id>  PNG of the target's own Windows icon for entries
-//                          without icon/image (autoIcon), answers anyone.
+//                          without icon/image (autoIcon).
 //                          404 unknown id / no auto icon / missing file,
 //                          502 extraction failed. ETag + no-cache.
 //   GET  /api/apps/running RunningAppsDto { running: ids } of the programs open
 //                          on the PC (never folders; server/runningApps.ts).
-//                          Localhost only (403). Config missing or invalid →
+//                          Config missing or invalid →
 //                          { running: [] }, tasklist failed → 502 { error }.
 //
+// Every route is localhost only (isLocalRequest, 403 otherwise; spec 26).
 // /launch errors: 403 non-local request or not a same-origin JSON POST
 // (another site open in the PC's browser), 400 invalid body,
 // 409 { reason: 'missing' | 'invalid' } config absent or invalid,
@@ -65,7 +65,7 @@ interface RunningAppsDto {
 }
 
 type LauncherListDto =
-  | { status: 'ok'; canLaunch: boolean; groups: LauncherItemDto[][] }
+  | { status: 'ok'; groups: LauncherItemDto[][] }
   | { status: 'missing' }
   | { status: 'invalid'; error: string };
 
@@ -125,10 +125,10 @@ function itemDto(item: LauncherItem): LauncherItemDto {
   return { kind: 'folder', id, name, icon, image, color, apps: apps.map(appDto) };
 }
 
-function listDto(canLaunch: boolean): LauncherListDto {
+function listDto(): LauncherListDto {
   const config = readLauncherConfig();
   if (config.status !== 'ok') return config;
-  return { status: 'ok', canLaunch, groups: config.groups.map((group) => group.map(itemDto)) };
+  return { status: 'ok', groups: config.groups.map((group) => group.map(itemDto)) };
 }
 
 // cmd.exe does not understand the backslash escapes Node adds to quoted
@@ -267,6 +267,10 @@ export function launcherPlugin(): Plugin {
         sendJson(res, 405, { error: 'Method not allowed' });
         return;
       }
+      if (!isLocalRequest(req)) {
+        sendJson(res, 403, { error: 'Only available on the PC' });
+        return;
+      }
       void handleIcon(req, res, decodeURIComponent(iconMatch[1]));
       return;
     }
@@ -280,13 +284,10 @@ export function launcherPlugin(): Plugin {
       sendJson(res, 405, { error: 'Method not allowed' });
       return;
     }
-    if (route === 'list') {
-      sendJson(res, 200, listDto(isLocalRequest(req)));
-      return;
-    }
-    if (route === 'running') {
-      // Which programs the PC is using is not shown on the LAN
+    if (route === 'list' || route === 'running') {
+      // Which programs the PC has (and is using) is never shown outside it
       if (!isLocalRequest(req)) sendJson(res, 403, { error: 'Only available on the PC' });
+      else if (route === 'list') sendJson(res, 200, listDto());
       else void handleRunning(res);
       return;
     }

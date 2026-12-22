@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { calendarPlugin } from './server/calendarPlugin.ts'
 import { launcherPlugin } from './server/launcherPlugin.ts'
+import { localhostOnlyPlugin } from './server/localhostOnlyPlugin.ts'
 import { notesPlugin } from './server/notesPlugin.ts'
 import { ptzPlugin } from './server/ptzPlugin.ts'
 
@@ -20,13 +21,14 @@ const go2rtcProxy = {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), ptzPlugin(env), calendarPlugin(env), notesPlugin(env), launcherPlugin()],
+    // localhostOnlyPlugin goes first: its guard runs before every other middleware.
+    plugins: [localhostOnlyPlugin(), react(), ptzPlugin(env), calendarPlugin(env), notesPlugin(env), launcherPlugin()],
     server: {
-      host: true, // expose on the local network (0.0.0.0), not just localhost
+      host: '127.0.0.1', // loopback only: nothing listens on the LAN
       proxy: go2rtcProxy,
     },
     preview: {
-      host: true,
+      host: '127.0.0.1',
       port: 4173,
       proxy: go2rtcProxy,
     },

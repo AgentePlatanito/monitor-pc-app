@@ -45,13 +45,14 @@ Guía de la card de calendario de Home, del OAuth de Google y del token persisti
 ## Datos (`src/hooks/useGoogleCalendar.ts`)
 
 - Carga la semana que contiene la fecha mostrada y guarda cada semana cargada en una caché en memoria. Las semanas en caché se muestran al instante y se recargan en segundo plano.
-- La caché se vacía al cerrar sesión y con 401 / 403.
+- La caché se vacía al cerrar sesión y con 401. Un 403 cae en el error genérico.
 - Llama a `/api/calendar/*` (cliente en `src/services/calendarApi.ts`).
 
 ## Servidor (`server/calendarPlugin.ts`)
 
 - Plugin de Vite (dev y preview) con el OAuth de Google en Node. Las credenciales salen de `.env` sin `VITE_`.
-- **Solo localhost:** toda ruta salvo `/status` responde 403 si el peer no es loopback y el `Host` no es `localhost`. Los navegadores de la LAN ven un mensaje "only available on the PC".
+- **Solo localhost:** toda ruta, `/status` incluida, responde 403 si el peer no es loopback y el `Host` no es `localhost`. Con el servidor en loopback (spec 26) no hay estado `local-only` en el cliente.
+- `GET /api/calendar/status` devuelve `{ configured, email, tasksGranted }`.
 - El cierre de sesión es un POST con efectos: exige `isSameOriginPost` (ver el núcleo de `CLAUDE.md`).
 - El refresh token se persiste cifrado (AES-256-GCM, clave desde `CALENDAR_TOKEN_SECRET`) en el `.calendar-token` ignorado por git (`server/calendarTokenStore.ts`). Así el calendario sobrevive a los reinicios.
 - El mismo plugin, el mismo login y el mismo token sirven a Google Tasks (ver [tareas.md](tareas.md)). Scopes y OAuth en `server/googleOAuth.ts`.

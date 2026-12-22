@@ -29,8 +29,8 @@ No hay test runner configurado.
 
 ## Reglas transversales
 
-- **Rutas solo localhost:** las rutas de Calendar, Tasks, Notes, el lanzamiento y el estado de programas responden 403 si la petición no es local (`isLocalRequest`, `server/localRequest.ts`: peer loopback y `Host` `localhost`).
-- **POST same-origin:** todo POST con efectos (sign out de Calendar, Tasks, Notes, launcher, PTZ) exige `isSameOriginPost` (mismo archivo): `Content-Type: application/json` cuando hay cuerpo y `Sec-Fetch-Site` / `Origin` del mismo host. Una página de otro sitio abierta en el navegador del PC también pasa `isLocalRequest`. El PTZ responde a la LAN, pero solo same-origin.
+- **Solo localhost:** el servidor (dev, preview y go2rtc) escucha solo en `127.0.0.1`. `server/localhostOnlyPlugin.ts` va primero en `plugins` y cubre toda petición, estáticos y proxy `/go2rtc` incluidos: 403 si el peer no es loopback o el `Host` no es `localhost`, y `308` de `127.0.0.1` a `localhost`. Además, cada ruta (Calendar, Tasks, Notes, PTZ, la lista, íconos, lanzamiento y estado de apps) exige `isLocalRequest` (`server/localRequest.ts`: peer loopback y `Host` `localhost`) como defensa en profundidad.
+- **POST same-origin:** todo POST con efectos (sign out de Calendar, Tasks, Notes, launcher, PTZ) exige `isSameOriginPost` (mismo archivo): `Content-Type: application/json` cuando hay cuerpo y `Sec-Fetch-Site` / `Origin` del mismo host. Una página de otro sitio abierta en el navegador del PC también pasa `isLocalRequest`.
 - **Secretos solo en el servidor:** las variables sin `VITE_` (`CAMERA_*`, `GOOGLE_*`, `CALENDAR_TOKEN_SECRET`, `NOTION_*`, `MONITOR_*`) se leen en Node (`loadEnv` en `vite.config.ts`, scripts) y nunca entran en el bundle. Solo `VITE_*` llega al cliente.
 - **Sin UI optimista con Google:** las mutaciones de Tasks esperan la respuesta de Google, corren de a una y luego recargan. Notes también espera a Notion y reemplaza la nota con su respuesta.
 - **Atajos:** todo atajo nuevo se añade a `SHORTCUT_GROUPS` (`src/constants/shortcuts.ts`), que alimenta la vista Keys.

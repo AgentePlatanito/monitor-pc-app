@@ -30,6 +30,6 @@ export interface CalendarEvent {
 export type CalendarViewMode = 'day' | 'week';
 
 export type CalendarStatus =
-  | 'loading' | 'not-configured' | 'local-only' | 'signed-out' | 'ready';
+  | 'loading' | 'not-configured' | 'signed-out' | 'ready';
 
 export type CalendarNotice = 'denied' | 'scope' | 'error';

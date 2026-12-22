@@ -6,7 +6,7 @@ import type { LauncherFolderDto } from '../types/launcher';
 // keeps which folder is open, so only one is at a time, and closes it on a
 // launch from the panel and on a mode change. The folder itself closes it on a
 // second click, Esc (focus back to the folder) and a pointer down outside the
-// folder and its panel (the rest of the dock included). From the LAN the folder still opens; only its programs are disabled.
+// folder and its panel (the rest of the dock included).
 
 const PANEL_MAX_COLUMNS = 6;
 
@@ -33,8 +33,8 @@ export default function AppFolder({ folder, icon, isOpen, isRunning, onToggle, o
   useEffect(() => {
     if (!isOpen) return;
 
-    // Opening takes the focus to the first program (a disabled one, from the
-    // LAN, cannot take it: it stays on the folder).
+    // Opening takes the focus to the first program that can take it (one
+    // still launching is disabled; if none can, it stays on the folder).
     panelRef.current?.querySelector<HTMLButtonElement>('.app-btn:not(:disabled)')?.focus();
 
     const onKeyDown = (keyEvent: KeyboardEvent) => {

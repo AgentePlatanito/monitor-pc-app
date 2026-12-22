@@ -2,7 +2,7 @@
 
 La card de calendario de **Home** lee los eventos de los calendarios **visibles** en tu Google Calendar (incluidos los suscritos). El modo **Tasks** lee y escribe tus listas de Google Tasks. Las dos usan el mismo login: el servidor de Vite (`server/calendarPlugin.ts`) guarda el acceso; el navegador nunca ve las credenciales. Es opcional: sin configurar, las dos cards lo indican y el resto de la app funciona igual.
 
-**Solo funciona en la PC.** El login, los eventos y las tareas solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). Desde otro dispositivo de la LAN, o desde `http://127.0.0.1`, las cards muestran *"Google Calendar is only available on the PC"* / *"Google Tasks is only available on the PC"*.
+**Solo funciona en la PC.** El login, los eventos y las tareas solo están disponibles abriendo `http://localhost:4173` (o `:5173` con `npm run dev`). El dashboard no escucha en la LAN, y `http://127.0.0.1:<puerto>` redirige a `http://localhost:<puerto>` (el redirect de Google solo acepta `localhost`).
 
 Detalle técnico: [docs/architecture/calendario.md](../architecture/calendario.md) y [docs/architecture/tareas.md](../architecture/tareas.md).
 

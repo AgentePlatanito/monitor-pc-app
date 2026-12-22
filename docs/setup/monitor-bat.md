@@ -30,7 +30,7 @@ Sin argumento muestra un menú con las mismas opciones.
 - **go2rtc:** se lanza con `scripts/start-go2rtc.mjs` (ver [camara.md](camara.md)). Sin cámara configurada simplemente no arranca y la vista Camera queda en `offline`.
 - **Navegador:** Chrome (`C:\Program Files\Google\Chrome\Application\chrome.exe`) o, si no está, Edge, abierto como ventana `--app` (sin pestañas ni barra) a pantalla completa en la pantalla configurada, apuntando a `http://localhost:4173`. `F11` sale de pantalla completa.
 - **Perfil propio `.browser-profile/`** (ignorado por git): así la ventana del dashboard se encuentra y nunca se duplica aunque tengas tu Chrome normal abierto, y `stop` la cierra sin tocar el resto. El indicador de "abierto" del App dock tampoco la cuenta como tu Chrome.
-- Se usa `localhost` y no la IP porque Calendar, Tasks, Notes y el App dock solo responden ahí.
+- Se usa `localhost`: el dashboard solo escucha en `127.0.0.1` y solo responde a `http://localhost` (`http://127.0.0.1:4173` redirige ahí). Desde otro dispositivo de la red no conecta.
 
 ## LibreHardwareMonitor y la tarea programada
 

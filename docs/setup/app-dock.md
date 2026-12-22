@@ -78,6 +78,6 @@ Un punto bajo el ícono indica que el programa ya está abierto (en una carpeta,
 
 ## Seguridad
 
-- Solo se puede lanzar desde la PC (`localhost`) y desde el propio dashboard. Desde otro dispositivo de la LAN el dock se ve, pero los botones están deshabilitados (*"Only available on the PC"*).
+- Solo funciona en la PC (`http://localhost`; `http://127.0.0.1:<puerto>` redirige ahí) y solo se puede lanzar desde el propio dashboard. La lista de programas y sus íconos tampoco salen de la PC.
 - El navegador solo envía el `id`; las rutas y argumentos nunca salen del servidor.
 - Los programas se abren con los permisos del servidor de Vite (no elevados).

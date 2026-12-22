@@ -82,9 +82,6 @@ export function useNotionNotes(): NotionNotesState {
         if (loadFailure instanceof NotesHttpError && loadFailure.status === 503) {
           clearBoard();
           setStatus('not-configured');
-        } else if (loadFailure instanceof NotesHttpError && loadFailure.status === 403) {
-          clearBoard();
-          setStatus('local-only');
         } else if (loadFailure instanceof NotesHttpError && loadFailure.reason === 'schema') {
           clearBoard();
           setMissing(loadFailure.missing);

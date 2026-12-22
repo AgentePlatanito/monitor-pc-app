@@ -37,4 +37,4 @@ export interface NewNote {
 export type NoteChanges = Partial<NewNote> & { archived?: boolean };
 
 /** `ready` once a board loaded (or a load failed with no data: see loadError). */
-export type NotesStatus = 'loading' | 'not-configured' | 'local-only' | 'schema' | 'ready';
+export type NotesStatus = 'loading' | 'not-configured' | 'schema' | 'ready';

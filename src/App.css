@@ -957,11 +957,6 @@ body {
   background: rgba(255, 255, 255, 0.22);
 }
 
-.cal-state-icon {
-  font-size: 2.4rem;
-  color: var(--text-secondary);
-}
-
 .cal-body {
   flex: 1 1 0;
   min-height: 0;
@@ -4109,16 +4104,6 @@ body {
 .app-btn.is-pending svg,
 .app-btn.is-pending img {
   opacity: 0.55;
-}
-
-/* canLaunch: false (opened from the LAN) */
-.app-btn:disabled:not(.is-pending) {
-  cursor: not-allowed;
-}
-
-.app-btn:disabled:not(.is-pending) svg,
-.app-btn:disabled:not(.is-pending) img {
-  opacity: 0.4;
 }
 
 /* Program open on the PC (spec 19): a dot under the icon in the entry's color

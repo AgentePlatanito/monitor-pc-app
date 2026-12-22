@@ -1,13 +1,14 @@
-// Shared by the Calendar/Tasks, Notes and app launcher plugins: their routes
-// (the launcher's /launch, not its /list) only answer requests made from the PC itself.
-// isSameOriginPost is also used by the PTZ plugin, which answers the LAN.
+// Shared by the global localhostOnlyPlugin and by every route plugin (Calendar/
+// Tasks, Notes, app launcher, PTZ): all their routes only answer requests made
+// from the PC itself at http://localhost. The per-route checks are defence in
+// depth behind the global guard; nothing answers the LAN.
 import type { IncomingMessage } from 'node:http';
 
-function isLoopbackAddress(address: string | undefined): boolean {
+export function isLoopbackAddress(address: string | undefined): boolean {
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
 }
 
-function hostname(req: IncomingMessage): string {
+export function hostname(req: IncomingMessage): string {
   const host = req.headers.host ?? '';
   // "[::1]:5173" keeps its brackets; "localhost:5173" drops the port.
   return host.startsWith('[') ? host.slice(0, host.indexOf(']') + 1) : host.split(':')[0];

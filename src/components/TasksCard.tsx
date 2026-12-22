@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowClockwise, CloudSlash, ListChecks, Lock, SignOut, WarningCircle } from '@phosphor-icons/react';
+import { ArrowClockwise, CloudSlash, ListChecks, SignOut, WarningCircle } from '@phosphor-icons/react';
 import { useGoogleTasks, type GoogleTasksState } from '../hooks/useGoogleTasks';
 import { arrangeColumn, dropPreviousId, subtasksOf } from '../services/taskOrder';
 import type { Task } from '../types/tasks';
@@ -31,16 +31,6 @@ function TasksStateBody({ tasks }: { tasks: GoogleTasksState }) {
           <p className="cal-state-hint">Fill the GOOGLE_* variables in .env</p>
         </div>
       );
-    case 'local-only': {
-      const { port } = window.location;
-      return (
-        <div className="cal-state">
-          <Lock className="cal-state-icon" />
-          <p>Google Tasks is only available on the PC</p>
-          <p className="cal-state-hint">Open http://localhost{port ? `:${port}` : ''} on the PC to see your tasks</p>
-        </div>
-      );
-    }
     case 'signed-out':
       return (
         <div className="cal-state">

@@ -48,14 +48,16 @@ La app llega a go2rtc a través del proxy de Vite (`/go2rtc/api/webrtc`), que ex
 
 ## Firewall de Windows
 
-Para que otros dispositivos de la LAN reciban el video, abre el puerto WebRTC **8555 (TCP y UDP), solo en el perfil privado**. Desde PowerShell como administrador:
+No hace falta ninguna regla. go2rtc escucha solo en loopback: la API (1984), el restream RTSP (8554, lo usa ffmpeg para el audio) y el media WebRTC (8555, TCP y UDP). El video solo se ve en el navegador de la propia PC, en `http://localhost:4173`.
+
+Si en una instalación anterior abriste el 8555, puedes borrar esas reglas desde PowerShell como administrador:
 
 ```powershell
-New-NetFirewallRule -DisplayName "go2rtc WebRTC (TCP)" -Direction Inbound -Protocol TCP -LocalPort 8555 -Action Allow -Profile Private
-New-NetFirewallRule -DisplayName "go2rtc WebRTC (UDP)" -Direction Inbound -Protocol UDP -LocalPort 8555 -Action Allow -Profile Private
+# Ver las reglas de entrada que abren el 8555
+Get-NetFirewallPortFilter | Where-Object LocalPort -eq 8555 | Get-NetFirewallRule
+# Borrarlas
+Get-NetFirewallPortFilter | Where-Object LocalPort -eq 8555 | Get-NetFirewallRule | Remove-NetFirewallRule
 ```
-
-El puerto 1984 **no** necesita regla: solo escucha en loopback. El restream RTSP de go2rtc (8554) también escucha solo en loopback (lo usa ffmpeg para el audio).
 
 ## PTZ (ONVIF)
 
@@ -85,5 +87,3 @@ Con la vista de cámara abierta y en LIVE:
 | `-` / `-` del teclado numérico | Zoom digital: alejar |
 
 Con Ctrl, Alt o Cmd presionados los atajos se ignoran (Ctrl+`+` sigue siendo el zoom del navegador).
-
-> ⚠️ **Sin control de acceso:** cualquier dispositivo de la LAN que pueda abrir el dashboard puede ver el video y mover la cámara. No expongas el puerto de Vite fuera de la red local.

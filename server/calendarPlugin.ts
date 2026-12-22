@@ -1,9 +1,9 @@
 // Vite plugin exposing Google Calendar over same-origin routes (spec 13).
 // Registered for both `vite` (dev) and `vite preview` (what start-all.bat
 // uses). Google credentials come from .env via loadEnv and stay in this Node
-// process. Everything is localhost only: a LAN browser just gets a message.
+// process. Everything is localhost only (403 otherwise; spec 26).
 //
-//   GET  /api/calendar/status         { configured, isLocal, email, tasksGranted } (anyone)
+//   GET  /api/calendar/status         { configured, email, tasksGranted }
 //   GET  /api/calendar/auth/start     302 to Google (calendar + optional tasks consent);
 //        ?return=tasks makes a successful callback land on /?view=tasks
 //   GET  /api/calendar/auth/callback  stores the token, 302 / (or /?view=tasks)
@@ -11,7 +11,7 @@
 //   GET  /api/calendar/events?start=ISO&end=ISO  CalendarEventDto[]:
 //        401 not signed in, 400 bad range (> 14 days),
 //        502 Google / network failure, 503 not configured
-// Every route but /status answers 403 to non-local requests.
+// Every route, /status included, answers 403 to non-local requests.
 // /api/tasks/* (spec 15) is routed to tasksRoutes.ts with the same token.
 //
 // The refresh token is kept in memory and in .calendar-token (encrypted, see
@@ -319,18 +319,16 @@ export function calendarPlugin(env: Record<string, string>): Plugin {
   }
 
   function handle(route: string, req: IncomingMessage, res: ServerResponse) {
-    const isLocal = isLocalRequest(req);
+    if (!isLocalRequest(req)) {
+      sendJson(res, 403, { error: 'Calendar is only available on localhost' });
+      return;
+    }
     if (route === 'status') {
       sendJson(res, 200, {
         configured: config !== null,
-        isLocal,
-        email: isLocal ? (calendarToken?.email ?? null) : null,
-        tasksGranted: isLocal && tasksGranted(),
+        email: calendarToken?.email ?? null,
+        tasksGranted: tasksGranted(),
       });
-      return;
-    }
-    if (!isLocal) {
-      sendJson(res, 403, { error: 'Calendar is only available on localhost' });
       return;
     }
     if (req.method === 'POST' && !isSameOriginPost(req)) {

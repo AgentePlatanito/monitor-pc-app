@@ -10,9 +10,8 @@ function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 
 /**
  * Ids of the dock programs open on the PC (spec 19), for the dot under their
- * icon. Only when `enabled` (canLaunch: /api/apps/running answers 403 on the
- * LAN). Asked on mount, every LAUNCHER_RUNNING_POLL_MS while the tab is
- * visible, when the window gets focus back and LAUNCHER_RUNNING_AFTER_LAUNCH_MS
+ * icon. Only when `enabled` (the program list loaded). Asked on mount, every
+ * LAUNCHER_RUNNING_POLL_MS while the tab is visible, when the window gets focus back and LAUNCHER_RUNNING_AFTER_LAUNCH_MS
  * after each launch (`launchCount` changes). Never while the tab is hidden. A
  * failure keeps the last state.
  */

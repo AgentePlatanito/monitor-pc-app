@@ -6,7 +6,7 @@ Guía de la vista de cámara de seguridad: el stream en vivo, el control PTZ y e
 
 ```text
 Navegador ──WebRTC (SDP por POST)──► vite /go2rtc/api/webrtc ──proxy──► go2rtc 127.0.0.1:1984
-          ◄──────── media UDP/TCP :8555 (abierto a la LAN) ─────────── go2rtc ◄─RTSP─ cámara :554
+          ◄────── media UDP/TCP 127.0.0.1:8555 (solo loopback) ─────── go2rtc ◄─RTSP─ cámara :554
 Navegador ──POST /api/ptz/{move,stop,home}──► server/ptzPlugin.ts ──SOAP ONVIF──► cámara :80
 ```
 
@@ -15,7 +15,8 @@ Navegador ──POST /api/ptz/{move,stop,home}──► server/ptzPlugin.ts ─�
 - `go2rtc.yaml` (versionado, sin credenciales) usa `${…}` que go2rtc expande desde el entorno:
   - `api.listen: "127.0.0.1:1984"`: la config, la lista de streams y la URL RTSP expandida no se alcanzan desde la LAN.
   - `rtsp.listen: "127.0.0.1:8554"`: el restream RTSP queda solo en loopback. La fuente de audio ffmpeg lo vuelve a leer desde ahí.
-  - `webrtc.listen: ":8555"`: el puerto de media WebRTC, abierto a la LAN porque el navegador remoto lo necesita.
+  - `webrtc.listen: "127.0.0.1:8555"`: el puerto de media WebRTC, también solo en loopback (spec 26). El único navegador que reproduce el stream es el de la propia PC.
+  - `webrtc.candidates: ["127.0.0.1:8555"]`: go2rtc sigue ofreciendo como candidatos ICE las IPs de la LAN, donde ya no escucha. Sin este candidato loopback, Camera no conecta.
   - `ffmpeg.bin: '${GO2RTC_FFMPEG_BIN}'`, entre comillas simples: es una ruta de Windows, y las barras invertidas dentro de comillas dobles son escapes YAML (go2rtc descartaría toda la config).
   - Stream `ezviz`: `rtsp://admin:${CAMERA_VERIFICATION_CODE}@${CAMERA_IP}:554/h264` (stream principal, video sin transcodificar) + `ffmpeg:ezviz#audio=opus` (solo audio, a Opus para WebRTC).
 - `scripts/start-go2rtc.mjs` (`npm run camera`, y lo que usa `monitor.bat`):
@@ -82,8 +83,9 @@ Navegador ──POST /api/ptz/{move,stop,home}──► server/ptzPlugin.ts ─�
   - `POST /api/ptz/move { direction: 'up' | 'down' | 'left' | 'right' }`.
   - `POST /api/ptz/stop`.
   - `POST /api/ptz/home`.
-- **Responde a la LAN** (no es solo localhost), pero solo a POST same-origin (`isSameOriginPost`, 403 si no). Otro sitio abierto en un navegador no puede mover la cámara.
-- Respuestas: 204, 400 (dirección inválida), 405, 502 `{ error }` (fallo de la cámara) y 503 `{ error: 'PTZ not configured' }` (faltan `CAMERA_IP` o el código).
+- **Solo localhost** (`isLocalRequest`, 403 `Camera control is only available on the PC`) y solo POST same-origin (`isSameOriginPost`, 403 si no). Otro sitio abierto en el navegador de la PC no puede mover la cámara.
+- El cuerpo se limita a `MAX_BODY_BYTES` (1 KB; uno real ocupa unas decenas de bytes): más allá no se guarda nada y responde 413 `{ error: 'Body too large' }` sin mover la cámara.
+- Respuestas: 204, 400 (dirección inválida), 405, 413, 502 `{ error }` (fallo de la cámara) y 503 `{ error: 'PTZ not configured' }` (faltan `CAMERA_IP` o el código).
 - Credenciales:
   - `CAMERA_IP`, `CAMERA_VERIFICATION_CODE` y `CAMERA_ONVIF_PORT` (por defecto 80), desde `loadEnv`. Nunca salen del proceso Node.
   - El usuario ONVIF es `admin`.
@@ -109,5 +111,6 @@ Navegador ──POST /api/ptz/{move,stop,home}──► server/ptzPlugin.ts ─�
 
 ## Seguridad
 
-- No hay control de acceso al video ni al PTZ en la LAN: cualquiera que alcance el puerto de Vite y el 8555 ve la cámara y la mueve.
+- Nada escucha en la LAN: Vite (5173 / 4173), go2rtc (1984, 8554, 8555) y el proxy `/go2rtc/api/webrtc` están solo en `127.0.0.1`, detrás del guard global `localhostOnlyPlugin`. Ver el video o mover la cámara exige un proceso en la propia PC.
+- Por eso no hay autenticación propia del video ni del PTZ. El acceso desde la LAN, si llega, irá en otro spec y con autenticación.
 - Las credenciales y la URL RTSP nunca llegan al navegador.
