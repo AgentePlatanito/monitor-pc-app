@@ -2,7 +2,7 @@
 
 El modo **Notes** muestra y edita las notas de una base de datos de Notion como un mosaico al estilo Google Keep. Usa una **integración interna** de Notion: no hay login en la app, el token vive en `.env` y solo lo lee el servidor de Vite. Es opcional: sin configurar, la card muestra "Notion is not configured" y el resto de la app funciona igual.
 
-**Solo funciona en la PC** (`http://localhost:4173` o `:5173`), igual que Google.
+**Solo funciona en la PC** (`http://localhost:4173` o `:5173`), igual que Google. `http://127.0.0.1:<puerto>` redirige a `localhost`.
 
 Detalle técnico: [docs/architecture/notas.md](../architecture/notas.md).
 

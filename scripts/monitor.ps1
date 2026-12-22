@@ -248,7 +248,8 @@ function Start-Preview([bool]$Rebuilt) {
         foreach ($procId in $procIds) { Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue }
         Write-Ok 'Reiniciando para cargar los cambios...'
     }
-    Start-Process node -ArgumentList "`"$ViteJs`"", 'preview', '--host' -WorkingDirectory $Root -WindowStyle Hidden
+    # Sin --host: vite.config.ts lo deja en 127.0.0.1 (spec 26, nada en la LAN).
+    Start-Process node -ArgumentList "`"$ViteJs`"", 'preview' -WorkingDirectory $Root -WindowStyle Hidden
     if (Wait-Port $PreviewPort) { Write-Ok "Listo: http://localhost:$PreviewPort" }
     else { Write-Warn 'El servidor no respondio a tiempo; revisa con: npm run serve' }
 }

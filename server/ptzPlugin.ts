@@ -6,14 +6,15 @@
 //   POST /api/ptz/stop
 //   POST /api/ptz/home  go to the "default" preset set in the EZVIZ app (token 1)
 //
-// Answers the LAN, but only same-origin POSTs (isSameOriginPost: another site
-// open in a browser can't move the camera); 403 otherwise.
+// Only answers the PC itself (isLocalRequest) and only same-origin POSTs
+// (isSameOriginPost: another site open in a browser can't move the camera);
+// 403 otherwise. Bodies are capped at MAX_BODY_BYTES (1 KB): 413 past it.
 // 204 on success, 400 bad direction, 502 { error } camera failure,
 // 503 { error: "PTZ not configured" } when CAMERA_IP / code are missing.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
-import { isSameOriginPost } from './localRequest.ts';
+import { isLocalRequest, isSameOriginPost } from './localRequest.ts';
 import { createOnvifClient, OnvifError, type OnvifClient } from './onvifClient.ts';
 
 export const PTZ_SPEED = 0.5; // fixed ONVIF velocity (0..1)
@@ -22,6 +23,9 @@ export const ONVIF_REQUEST_TIMEOUT_MS = 5000;
 // The EZVIZ app's "default" preset. Its name stays in the EZVIZ cloud: over
 // ONVIF the camera only exposes it as an unnamed preset with this token.
 export const PTZ_CENTER_PRESET_TOKEN = '1';
+
+// A real PTZ body is a few dozen bytes ({"direction":"left"}).
+const MAX_BODY_BYTES = 1024;
 
 const ONVIF_USERNAME = 'admin';
 const DEFAULT_ONVIF_PORT = 80;
@@ -50,9 +54,21 @@ function sendNoContent(res: ServerResponse) {
   res.end();
 }
 
+class BodyTooLargeError extends Error {}
+
+/** Parsed JSON body (null when it isn't valid JSON); throws BodyTooLargeError past MAX_BODY_BYTES. */
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  let size = 0;
+  let tooLarge = false;
+  // Past the limit nothing more is kept in memory; the rest is drained so the
+  // 413 reaches the client on a clean connection.
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY_BYTES) tooLarge = true;
+    else chunks.push(chunk as Buffer);
+  }
+  if (tooLarge) throw new BodyTooLargeError();
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
@@ -148,6 +164,10 @@ export function ptzPlugin(env: Record<string, string>): Plugin {
       }
       sendNoContent(res);
     } catch (error) {
+      if (error instanceof BodyTooLargeError) {
+        sendJson(res, 413, { error: 'Body too large' });
+        return;
+      }
       const message = errorMessage(error);
       console.error(`[ptz] ${route} failed: ${message}`);
       sendJson(res, 502, { error: message });
@@ -164,6 +184,10 @@ export function ptzPlugin(env: Record<string, string>): Plugin {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    if (!isLocalRequest(req)) {
+      sendJson(res, 403, { error: 'Camera control is only available on the PC' });
       return;
     }
     if (!isSameOriginPost(req)) {

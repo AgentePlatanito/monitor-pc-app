@@ -7,8 +7,7 @@ export const CALENDAR_AUTH_START_URL = `${API_BASE}/auth/start`;
 
 export interface CalendarStatusDto {
   configured: boolean;
-  isLocal: boolean; // loopback + Host localhost
-  email: string | null; // connected account; always null when !isLocal
+  email: string | null; // connected account, null when signed out
   tasksGranted: boolean; // the stored token includes the Tasks scope (spec 15)
 }
 

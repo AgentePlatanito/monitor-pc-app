@@ -97,7 +97,6 @@ export function useGoogleTasks(): GoogleTasksState {
 
       let nextStatus: TasksStatus | null = null;
       if (!session.configured) nextStatus = 'not-configured';
-      else if (!session.isLocal) nextStatus = 'local-only';
       else if (!session.email) nextStatus = 'signed-out';
       else if (!session.tasksGranted) nextStatus = 'needs-scope';
       if (nextStatus) {
@@ -119,9 +118,6 @@ export function useGoogleTasks(): GoogleTasksState {
         if (loadFailure instanceof TasksHttpError && loadFailure.status === 401) {
           clearLists();
           setStatus(loadFailure.reason === 'scope' ? 'needs-scope' : 'signed-out');
-        } else if (loadFailure instanceof TasksHttpError && loadFailure.status === 403) {
-          clearLists();
-          setStatus('local-only');
         } else {
           console.error('Tasks board failed:', loadFailure);
           markLoadFailure();

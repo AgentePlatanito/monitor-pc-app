@@ -16,13 +16,11 @@ import AppFolder from './AppFolder';
 // .app-dock-trigger (an invisible 40px strip along the bottom edge) or on
 // keyboard focus. Only shown from 1400px up (App.css).
 
-const LAN_TOOLTIP = 'Only available on the PC';
 // Own logos dropped in public/app-icons/ (`image` in launcher.config.json)
 const APP_ICONS_PATH = '/app-icons/';
 
 interface AppButtonProps {
   app: LauncherAppDto;
-  canLaunch: boolean;
   isPending: boolean;
   isRunning: boolean; // only visual: a click still launches
   onLaunch: (app: LauncherAppDto) => void;
@@ -49,7 +47,7 @@ function ItemIcon({ item }: { item: LauncherItemDto }) {
   });
 }
 
-function AppButton({ app, canLaunch, isPending, isRunning, onLaunch }: AppButtonProps) {
+function AppButton({ app, isPending, isRunning, onLaunch }: AppButtonProps) {
   const [isBouncing, setIsBouncing] = useState(false);
 
   useEffect(() => {
@@ -72,10 +70,10 @@ function AppButton({ app, canLaunch, isPending, isRunning, onLaunch }: AppButton
       type="button"
       className={className}
       style={app.color ? ({ '--app-color': app.color } as CSSProperties) : undefined}
-      data-tooltip={canLaunch ? app.name : LAN_TOOLTIP}
+      data-tooltip={app.name}
       aria-label={app.name}
       aria-busy={isPending || undefined}
-      disabled={!canLaunch || isPending}
+      disabled={isPending}
       onClick={handleClick}
     >
       <ItemIcon item={app} />
@@ -89,7 +87,7 @@ interface AppDockProps {
 
 export default function AppDock({ view }: AppDockProps) {
   const { list, pendingIds, error, launchCount, launch } = useAppLauncher();
-  const runningIds = useRunningApps(list?.status === 'ok' && list.canLaunch, launchCount);
+  const runningIds = useRunningApps(list?.status === 'ok', launchCount);
   // Only one folder open at a time
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const [lastView, setLastView] = useState(view);
@@ -126,7 +124,6 @@ export default function AppDock({ view }: AppDockProps) {
     <AppButton
       key={app.id}
       app={app}
-      canLaunch={list.canLaunch}
       isPending={pendingIds.has(app.id)}
       isRunning={runningIds.has(app.id)}
       onLaunch={(clicked) => {

@@ -1,8 +1,7 @@
 import type { LauncherListDto, RunningAppsDto } from '../types/launcher';
 
-// Same-origin routes served by server/launcherPlugin.ts. /list answers anyone
-// (canLaunch tells whether this browser runs on the PC); /launch and /running
-// only answer localhost.
+// Same-origin routes served by server/launcherPlugin.ts. Every route (/list,
+// /icon, /launch, /running) only answers localhost.
 const API_BASE = '/api/apps';
 
 export class LauncherHttpError extends Error {

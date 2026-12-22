@@ -16,7 +16,6 @@ import {
   CaretLeft,
   CaretRight,
   CloudSlash,
-  Lock,
   SignOut,
 } from '@phosphor-icons/react';
 import {
@@ -413,16 +412,6 @@ function CalendarStateBody({ calendar, isToday, now }: { calendar: GoogleCalenda
           <p className="cal-state-hint">Fill the GOOGLE_* variables in .env</p>
         </div>
       );
-    case 'local-only': {
-      const { port } = window.location;
-      return (
-        <div className="cal-state">
-          <Lock className="cal-state-icon" />
-          <p>Google Calendar is only available on the PC</p>
-          <p className="cal-state-hint">Open http://localhost{port ? `:${port}` : ''} on the PC to see your events</p>
-        </div>
-      );
-    }
     case 'signed-out':
       return (
         <div className="cal-state">

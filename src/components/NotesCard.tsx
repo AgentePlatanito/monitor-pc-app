@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { Archive, ArrowClockwise, CloudSlash, Lock, MagnifyingGlass, Note, Plus, WarningCircle, X } from '@phosphor-icons/react';
+import { Archive, ArrowClockwise, CloudSlash, MagnifyingGlass, Note, Plus, WarningCircle, X } from '@phosphor-icons/react';
 import { NOTE_MIN_COLUMN_WIDTH } from '../constants/notes';
 import { useNotesOrder } from '../hooks/useNotesOrder';
 import { useNotionNotes, type NotionNotesState } from '../hooks/useNotionNotes';
@@ -40,16 +40,6 @@ function NotesStateBody({ notes }: { notes: NotionNotesState }) {
           <p className="cal-state-hint">Fill NOTION_TOKEN and NOTION_DATABASE_ID in .env</p>
         </div>
       );
-    case 'local-only': {
-      const { port } = window.location;
-      return (
-        <div className="cal-state">
-          <Lock className="cal-state-icon" />
-          <p>Notes are only available on the PC</p>
-          <p className="cal-state-hint">Open http://localhost{port ? `:${port}` : ''} on the PC to see your notes</p>
-        </div>
-      );
-    }
     case 'schema':
       return (
         <div className="cal-state">

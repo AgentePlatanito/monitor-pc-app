@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
 </p>
 
-Pensado para una pantalla secundaria siempre encendida (ideal ultrawide, desde 1400px de ancho), funciona también en pantallas pequeñas y desde el móvil en la red local. Todo es opcional: la app arranca sin ninguna integración configurada.
+Pensado para una pantalla secundaria siempre encendida (ideal ultrawide, desde 1400px de ancho), funciona también en pantallas pequeñas. Se abre solo en la propia PC (`http://localhost`): nada escucha en la red local. Todo es opcional: la app arranca sin ninguna integración configurada.
 
 ## Índice
 
@@ -115,16 +115,16 @@ No hay un backend aparte: los plugins de Vite (`server/`) corren dentro de `vite
 flowchart LR
   subgraph PC["PC con Windows"]
     B["Navegador<br/>Chrome / Edge"]
-    subgraph V["vite preview :4173 / vite dev :5173"]
+    subgraph V["vite preview 127.0.0.1:4173 / vite dev 127.0.0.1:5173<br/>🔒 todo solo localhost"]
       APP["App React"]
       CAL["calendarPlugin<br/>/api/calendar/* y /api/tasks/*<br/>🔒 solo localhost"]
       NOTES["notesPlugin<br/>/api/notes/*<br/>🔒 solo localhost"]
-      LAUNCH["launcherPlugin<br/>/api/apps/launch y /running 🔒 solo localhost<br/>/api/apps/list y /icon: LAN"]
-      PTZ["ptzPlugin<br/>/api/ptz/*<br/>LAN, solo same-origin"]
+      LAUNCH["launcherPlugin<br/>/api/apps/*<br/>🔒 solo localhost"]
+      PTZ["ptzPlugin<br/>/api/ptz/*<br/>🔒 solo localhost, same-origin"]
       PROXY["proxy /go2rtc/api/webrtc"]
     end
     LHM["LibreHardwareMonitor<br/>:8085/data.json"]
-    G2R["go2rtc<br/>API 127.0.0.1:1984<br/>WebRTC :8555"]
+    G2R["go2rtc<br/>API 127.0.0.1:1984<br/>WebRTC 127.0.0.1:8555"]
     PROGS["Programas de Windows"]
   end
   CAM["Cámara EZVIZ<br/>RTSP :554 · ONVIF :80"]
@@ -149,7 +149,7 @@ flowchart LR
   G2R -. "video WebRTC" .-> B
 ```
 
-🔒 **Solo localhost** = responde únicamente a un navegador abierto en la misma PC con `http://localhost` (la excepción es `/api/calendar/status`). Desde otro dispositivo de la red esas cards muestran "only available on the PC".
+🔒 **Solo localhost** = responde únicamente a un navegador abierto en la misma PC con `http://localhost`. Vite y go2rtc escuchan solo en `127.0.0.1`, así que desde otro dispositivo de la red el dashboard no conecta. `http://127.0.0.1:4173` redirige a `http://localhost:4173`.
 
 ## 📋 Requisitos
 
@@ -253,7 +253,6 @@ Guía completa: [docs/setup/notion.md](docs/setup/notion.md)
 - [ ] En la app EZVIZ: activar RTSP y ONVIF, desactivar el cifrado de imagen, usar H.264
 - [ ] Poner `CAMERA_IP`, `CAMERA_VERIFICATION_CODE` (y `CAMERA_ONVIF_PORT`, `VITE_CAMERA_NAME`) en `.env`
 - [ ] Ejecutar `npm run camera` y comprobar `http://localhost:1984`
-- [ ] Para verla desde la LAN: abrir el puerto 8555 en el firewall (perfil privado)
 
 Guía completa: [docs/setup/camara.md](docs/setup/camara.md)
 </details>
@@ -315,10 +314,8 @@ Con un panel abierto, los atajos de navegación no hacen nada para no perder el 
 
 ## 🔐 Seguridad y privacidad
 
-- **Rutas solo localhost:** Calendar, Tasks, Notes, el lanzamiento de programas y su estado solo responden a un navegador abierto en la misma PC con `http://localhost`.
+- **Solo en la propia PC:** `vite dev`, `vite preview` y go2rtc escuchan solo en loopback (`127.0.0.1`), y toda petición (páginas, rutas y video de la cámara) solo se responde a un navegador de la misma PC con `http://localhost`. No hace falta abrir ningún puerto en el firewall de Windows ni en el router.
 - **POST same-origin:** toda acción con efectos (sign out, tareas, notas, lanzar un programa, mover la cámara) exige que la petición venga del propio dashboard. Otra web abierta en tu navegador no puede usarlas.
-- **Sin control de acceso a la cámara en la LAN:** cualquier dispositivo de tu red que abra el dashboard puede ver el video y mover la cámara.
-- **No expongas el puerto fuera de tu red:** `vite dev` y `vite preview` escuchan en la LAN (`host: true`). No los publiques en Internet ni abras los puertos 4173, 5173 u 8555 en el router.
 - **Secretos solo en el servidor:** las variables sin `VITE_` nunca entran en el bundle del navegador.
 - **Archivos locales con secretos** (todos en `.gitignore`, nunca los subas):
   - `.env`: tokens de Google y Notion, código de la cámara.

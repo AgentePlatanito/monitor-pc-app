@@ -3,7 +3,8 @@
 # environment, which scripts/start-go2rtc.mjs loads from .env.
 
 # API only on loopback: config, stream list and the expanded RTSP URL are
-# not reachable from the LAN. The app reaches /api/webrtc via the Vite proxy.
+# not reachable from the LAN. The app reaches /api/webrtc via the Vite proxy
+# (itself loopback only).
 api:
   listen: "127.0.0.1:1984"
 
@@ -13,9 +14,14 @@ api:
 rtsp:
   listen: "127.0.0.1:8554"
 
-# WebRTC media port, open to the LAN (the remote browser needs it).
+# WebRTC media port, only on loopback too (spec 26): the only browser that
+# plays the stream is the PC's own, so nothing is reachable from the LAN.
+# go2rtc still offers the LAN interfaces as ICE candidates, where nothing
+# listens now: the loopback candidate is the one the browser can reach.
 webrtc:
-  listen: ":8555"
+  listen: "127.0.0.1:8555"
+  candidates:
+    - 127.0.0.1:8555
 
 # Single quotes: the expanded value is a Windows path, and backslashes inside
 # double quotes are YAML escapes (go2rtc would drop the whole config).

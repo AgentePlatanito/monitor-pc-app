@@ -18,8 +18,17 @@ VITE_SENSOR_API_URL=http://localhost:8085/data.json
 VITE_NETWORK_NIC_ID=/nic/%7BTU-GUID-DE-RED%7D
 ```
 
-- `VITE_SENSOR_API_URL`: la URL de `data.json`. La pide **el navegador**. Si vas a abrir el dashboard desde otro dispositivo de la red, usa la IP de la PC (`http://192.168.1.100:8085/data.json`) y permite el puerto 8085 en el firewall de Windows (perfil privado).
+- `VITE_SENSOR_API_URL`: la URL de `data.json`. La pide **el navegador**, que siempre es el de la propia PC: déjala en `http://localhost:8085/data.json`.
 - `VITE_NETWORK_NIC_ID`: el `HardwareId` de la tarjeta de red que muestra la card **Network**.
+
+> ⚠️ **No abras el 8085 en el firewall.** El web server de LibreHardwareMonitor escucha en todas las interfaces (este proyecto no toca su configuración), así que lo único que lo mantiene fuera de la LAN es el firewall de Windows. Si en una instalación anterior creaste una regla para el 8085, bórrala desde PowerShell como administrador:
+>
+> ```powershell
+> # Ver las reglas de entrada que abren el 8085
+> Get-NetFirewallPortFilter | Where-Object LocalPort -eq 8085 | Get-NetFirewallRule
+> # Borrarlas
+> Get-NetFirewallPortFilter | Where-Object LocalPort -eq 8085 | Get-NetFirewallRule | Remove-NetFirewallRule
+> ```
 
 ## 3. Encontrar el `HardwareId` de tu tarjeta de red
 

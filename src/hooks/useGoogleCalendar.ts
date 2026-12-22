@@ -114,11 +114,6 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
         setStatus('not-configured');
         return;
       }
-      if (!session.isLocal) {
-        clearEvents();
-        setStatus('local-only');
-        return;
-      }
       if (!session.email) {
         clearEvents();
         setStatus('signed-out');
@@ -142,10 +137,6 @@ export function useGoogleCalendar(weekStart: Date): GoogleCalendarState {
           clearEvents();
           setEmail(null);
           setStatus('signed-out');
-        } else if (error instanceof CalendarHttpError && error.status === 403) {
-          clearEvents();
-          setEmail(null);
-          setStatus('local-only');
         } else {
           console.error('Calendar events failed:', error);
           markLoadFailure(requestedWeekMs);

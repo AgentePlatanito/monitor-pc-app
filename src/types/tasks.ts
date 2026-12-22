@@ -22,7 +22,7 @@ export interface TaskList {
 }
 
 export type TasksStatus =
-  | 'loading' | 'not-configured' | 'local-only' | 'signed-out' | 'needs-scope' | 'ready';
+  | 'loading' | 'not-configured' | 'signed-out' | 'needs-scope' | 'ready';
 
 // DTOs of /api/tasks (same shape as Task / TaskList)
 export type TaskDto = Task;

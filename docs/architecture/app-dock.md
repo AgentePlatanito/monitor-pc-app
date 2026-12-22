@@ -42,10 +42,10 @@ Guía del dock inferior que abre programas de la PC, con sus carpetas, sus ícon
 ### `GET /api/apps/list`
 
 - Devuelve `LauncherListDto` (`src/types/launcher.ts`):
-  - `ok`, con `canLaunch` (= petición local) y grupos de `LauncherItemDto` (`kind: 'app' | 'folder'`, las carpetas con sus `apps`).
+  - `ok`, con grupos de `LauncherItemDto` (`kind: 'app' | 'folder'`, las carpetas con sus `apps`).
   - `missing`.
   - `invalid` + `error`.
-- Responde a cualquiera y **nunca incluye `target` / `args` / `process`**.
+- **Solo localhost** (`isLocalRequest`, 403) y **nunca incluye `target` / `args` / `process`**.
 
 ### `POST /api/apps/launch { id }`
 
@@ -65,7 +65,7 @@ Guía del dock inferior que abre programas de la PC, con sus carpetas, sus ícon
 - `src/constants/appIcons.ts` es un mapa curado de nombre → Phosphor (peso `fill`, con el `color` de la entrada o `--text-main`). Un nombre desconocido muestra `AppWindow` + un `console.warn`.
 - Las imágenes se sirven desde `/app-icons/`. Bajo `vite preview`, una imagen nueva necesita `monitor.bat build`.
 - **Íconos de Windows:** `GET /api/apps/icon/<id>`.
-  - Responde a cualquiera, con ETag + `no-cache`.
+  - **Solo localhost** (403), con ETag + `no-cache`.
   - 404 si el id es desconocido, si no es `autoIcon` o si falta el archivo; 502 si falla la extracción.
   - Lo sirve `server/appIconExtractor.ts`: pide el ícono al Shell (`IShellItemImageFactory`, 256px, conservando el alfa) mediante un PowerShell de vida corta (rutas pasadas en variables de entorno, `-EncodedCommand`).
   - Cachea el PNG en `.app-icon-cache/` (ignorado por git), con clave ruta + tamaño + mtime. Los fallos se recuerdan en memoria.
@@ -81,7 +81,6 @@ Guía del dock inferior que abre programas de la PC, con sus carpetas, sus ícon
 - **Estados:**
   - Sin lista aún / `missing` / sin grupos: no se pinta nada (Home mantiene 2 filas).
   - `invalid`: un aviso "launcher.config.json is invalid" con el motivo como tooltip.
-  - `canLaunch: false` (LAN): botones deshabilitados con el tooltip "Only available on the PC".
 - **Clic:**
   - Rebote `scale(0.9)` de 150 ms (`LAUNCHER_BOUNCE_MS`).
   - `.is-pending` + deshabilitado hasta que `/launch` responde.
@@ -99,9 +98,8 @@ Guía del dock inferior que abre programas de la PC, con sus carpetas, sus ícon
   - `AppDock` guarda `openFolderId`: una sola carpeta abierta a la vez.
   - La cierra cualquier lanzamiento (desde el panel o desde el dock) y un cambio de modo (prop `view` desde `App.tsx`).
   - La carpeta se cierra con un segundo clic, con Esc (el foco vuelve a la carpeta) y con un `pointerdown` fuera de la carpeta y de su panel (también en otra parte del dock).
-  - Al abrir, se enfoca el primer programa habilitado.
+  - Al abrir, se enfoca el primer programa habilitado (uno que se está lanzando está deshabilitado).
 - Abierta lleva `.is-open`: fondo glass + halo en el color de la carpeta, con su tooltip oculto.
-- Desde la LAN las carpetas se abren con sus programas deshabilitados.
 
 ## Indicador de abierto
 
@@ -129,7 +127,7 @@ Guía del dock inferior que abre programas de la PC, con sus carpetas, sus ícon
   - Cada `LAUNCHER_RUNNING_POLL_MS` (5 s) mientras la pestaña está visible; nunca mientras está oculta.
   - Con el `focus` de la ventana.
   - `LAUNCHER_RUNNING_AFTER_LAUNCH_MS` (2 s) después de cada lanzamiento correcto (`launchCount` desde `useAppLauncher`).
-- Solo consulta con `canLaunch`. Un fallo conserva el último estado.
+- Solo consulta cuando la lista cargó (`status: 'ok'`). Un fallo conserva el último estado.
 - `.app-btn.is-running::before` es un punto de 5px debajo del ícono, en `--app-color` (el `color` de la entrada) o `--text-main`, con brillo.
 - Una carpeta lo muestra cuando uno de sus programas está abierto.
 - Es solo visual: un clic sigue lanzando.
